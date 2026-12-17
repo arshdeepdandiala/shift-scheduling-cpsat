@@ -1,0 +1,36 @@
+# A hand-built instance: 3 staff, 7 days (Monday to Sunday), shifts E and L.
+SECTION_HORIZON
+7
+
+SECTION_SHIFTS
+# ShiftID, Length in mins, Shifts which cannot follow this shift | separated
+E,480,
+L,480,E
+
+SECTION_STAFF
+# ID, MaxShifts, MaxTotalMinutes, MinTotalMinutes, MaxConsecutiveShifts, MinConsecutiveShifts, MinConsecutiveDaysOff, MaxWeekends
+A,E=7|L=7,2400,960,3,2,2,1
+B,E=7|L=2,2400,960,3,2,2,1
+C,E=7|L=7,2400,0,5,1,1,1
+
+SECTION_DAYS_OFF
+# EmployeeID, DayIndexes (start at zero)
+A,4
+B,
+C,0,1
+
+SECTION_SHIFT_ON_REQUESTS
+# EmployeeID, Day, ShiftID, Weight
+A,0,E,2
+B,2,L,3
+
+SECTION_SHIFT_OFF_REQUESTS
+# EmployeeID, Day, ShiftID, Weight
+C,3,E,5
+
+SECTION_COVER
+# Day, ShiftID, Requirement, Weight for under, Weight for over
+0,E,1,100,1
+0,L,1,100,1
+1,E,1,100,1
+3,E,2,100,1

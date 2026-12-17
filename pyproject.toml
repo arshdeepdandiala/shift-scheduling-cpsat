@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shiftsched"
+version = "0.1.0"
+description = "Staff rostering with labour rules and fairness, solved with OR-Tools CP-SAT"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Arshdeep Singh" }]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+shiftsched = "shiftsched.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["curtois: needs the Curtois and Qu benchmark files (run data/get_curtois.py first)"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
