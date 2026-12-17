@@ -1,0 +1,38 @@
+name: probe
+on:
+  push:
+    branches: ["probe/**"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download
+        run: |
+          set -e
+          base=https://www.schedulingbenchmarks.org/nrp/data
+          curl -sSfL -o inst.zip $base/instances1_24.zip
+          curl -sSfL -o sol.zip $base/instances1_24solutions.zip
+          sha256sum inst.zip sol.zip
+          mkdir inst sol && (cd inst && unzip -q ../inst.zip) && (cd sol && unzip -q ../sol.zip)
+          find inst sol -type f | sort > files.txt
+          wc -l files.txt
+      - name: Report
+        run: |
+          python3 - <<'PY'
+          import hashlib, pathlib
+          def notice(title, text):
+              text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f"::notice title={title}::{text}")
+          files = pathlib.Path('files.txt').read_text().split()
+          lines = []
+          for f in files:
+              b = pathlib.Path(f).read_bytes()
+              lines.append(f"{hashlib.sha256(b).hexdigest()}  {f}  {len(b)}")
+          notice("files", "\n".join(lines))
+          for name in ["inst.zip", "sol.zip"]:
+              notice("zip", hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest() + "  " + name)
+          sols = [f for f in files if f.startswith('sol/')]
+          for f in sols[:3]:
+              t = pathlib.Path(f).read_bytes()[:3000].decode('utf-8', 'replace')
+              notice("head " + f.replace('/', '_'), t)
+          PY
