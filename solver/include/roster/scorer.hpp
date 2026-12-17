@@ -80,6 +80,10 @@ public:
     [[nodiscard]] const Violations& violation() const { return violation_; }
     [[nodiscard]] bool legal() const;
     [[nodiscard]] std::int64_t weighted(const Weights& w) const;
+    // People working shift t on day d.
+    [[nodiscard]] int cover_count(int d, int t) const {
+        return cover_count_[static_cast<std::size_t>(d * inst_->num_shifts() + t)];
+    }
 
     // Change in cost and violations if the move were made. Leaves the roster as it was.
     [[nodiscard]] Delta delta(const Move& m);

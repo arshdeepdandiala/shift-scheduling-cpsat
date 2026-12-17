@@ -1,4 +1,4 @@
-add_library(roster src/instance.cpp src/roster.cpp src/scorer.cpp src/greedy.cpp src/hill_climb.cpp)
+add_library(roster src/instance.cpp src/roster.cpp src/scorer.cpp src/greedy.cpp src/hill_climb.cpp src/tabu.cpp)
 target_include_directories(roster PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(roster PRIVATE roster_options)
 

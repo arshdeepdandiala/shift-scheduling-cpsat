@@ -28,6 +28,22 @@ class Roster:
         return "\n".join("\t".join([sid, *(s or "" for s in row)]) for sid, row in self.assign.items())
 
 
+def write_roster_xml(roster: Roster, path: str | Path, instance_name: str = "") -> None:
+    """Write a roster in the benchmark's XML format, so the published tools and `read_roster_xml` can read it."""
+    root = ET.Element("Roster")
+    if instance_name:
+        ET.SubElement(root, "SchedulingPeriodFile").text = f"{instance_name}.ros"
+    for sid, row in roster.assign.items():
+        emp = ET.SubElement(root, "Employee", ID=sid)
+        for day, shift in enumerate(row):
+            if shift is not None:
+                a = ET.SubElement(emp, "Assign")
+                ET.SubElement(a, "Day").text = str(day)
+                ET.SubElement(a, "Shift").text = shift
+    ET.indent(root)
+    ET.ElementTree(root).write(Path(path), encoding="utf-8", xml_declaration=True)
+
+
 def read_roster_xml(path: str | Path, instance: Instance) -> Roster:
     """Read a solution in the benchmark's XML roster format (<Employee ID><Assign><Day><Shift>)."""
     root = ET.parse(Path(path)).getroot()
