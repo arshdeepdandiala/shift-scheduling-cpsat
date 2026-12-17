@@ -193,7 +193,7 @@ run (same single core).
 | Method | Role |
 | --- | --- |
 | Greedy fill (supervisor's spreadsheet rule) | "Before": day by day, fill each shift with the free employee who has the fewest hours so far; may break rules that look ahead, and the checker counts them |
-| Hill climbing | Greedy start, best improving N1/N2 move until none is left, random restarts until the time limit. Shows what the tabu memory and N3 add |
+| Hill climbing | Greedy start, first improving N1/N2 move in a shuffled scan until none is left, then a restart from the best roster after a kick of random block swaps, until the time limit. Shows what the tabu memory and N3 add |
 | **Tabu search (this repo)** | Section 3.2 |
 | CP-SAT | Yardstick, section 3.4 |
 | Published best known (Curtois and Qu, schedulingbenchmarks.org) | Proven optimum for instances 1–23, the gap reference |
@@ -253,15 +253,15 @@ it. Two GitHub Actions workflows do the work in the open:
 shift-scheduling-cpsat/            (name: see open decision 1)
   CMakeLists.txt, CMakePresets.json, pyproject.toml, README.md, LICENSE
   solver/                          C++20 search
-    include/roster/                instance.hpp, roster.hpp, scorer.hpp, moves.hpp, greedy.hpp,
-                                   hill_climb.hpp, tabu.hpp
+    include/roster/                instance.hpp, roster.hpp, scorer.hpp (full and per-move scoring),
+                                   search_util.hpp, greedy.hpp, hill_climb.hpp, tabu.hpp
     src/, app/roster_cli.cpp
     tests/                         GoogleTest
     bench/                         Google Benchmark (move scoring)
   src/shiftsched/                  Python: instance.py, roster.py, checker.py (M1), cpsat.py, warehouse.py, cli.py
   data/                            get_curtois.py, best_known.csv, make_warehouse.py
   tests/                           pytest
-  scripts/                         run_benchmark.py, run_business_case.py, plots.py
+  scripts/                         crosscheck.py, run_benchmark.py, run_business_case.py, plots.py
   results/                         tables and figures
   .github/workflows/ci.yml, benchmark.yml
 ```

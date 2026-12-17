@@ -26,15 +26,47 @@ jobs:
       - run: ruff format --check .
       - run: pytest -q
 
+  cpp:
+    name: C++ ${{ matrix.compiler }} / sanitizers
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: Configure
+        run: cmake --preset ci -DCMAKE_CXX_COMPILER=${{ matrix.compiler }}
+      - name: Build
+        run: cmake --build --preset ci
+      - name: Test
+        run: ctest --preset ci
+      - name: CLI smoke test
+        run: |
+          build/ci/roster solve tests/data/mini.txt --method hill --time 1 --out /tmp/mini.roster
+          build/ci/roster evaluate tests/data/mini.txt /tmp/mini.roster
+
+  format:
+    name: clang-format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: clang-format
+        run: clang-format --dry-run --Werror solver/include/roster/*.hpp solver/src/*.cpp solver/app/*.cpp solver/tests/*.cpp solver/tests/*.hpp solver/bench/*.cpp
+
   benchmark-data:
-    name: checker on the benchmark files
-    runs-on: ubuntu-latest
+    name: checker and C++ search on the benchmark files
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
       - name: Cache benchmark files
         id: cache
         uses: actions/cache@v4
@@ -50,3 +82,16 @@ jobs:
         run: pytest -q tests/test_curtois.py
       - name: CLI on Instance1
         run: shiftsched check --instance data/curtois/instances/Instance1.txt --roster data/curtois/solutions/Instance1.Solution.607.roster
+      - name: Build the C++ search (release, with micro-benchmarks)
+        run: cmake --preset release && cmake --build --preset release
+      - name: Move scoring against a full rescore
+        run: build/release/solver/bench/roster_bench --benchmark_min_time=0.2s
+      - name: C++ scorer on the published solutions, greedy and hill climbing on instances 1-12 checked by the Python checker
+        run: python scripts/crosscheck.py --roster build/release/roster --instances 1-12 --time 2 --out m2_crosscheck.csv
+      - name: Keep the cross-check table
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: m2-crosscheck
+          path: m2_crosscheck.csv
+          if-no-files-found: ignore
