@@ -19,20 +19,29 @@ jobs:
       - name: Report
         run: |
           python3 - <<'PY'
-          import hashlib, pathlib
+          import collections, hashlib, pathlib, re
           def notice(title, text):
-              text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-              print(f"::notice title={title}::{text}")
+              for k in range(0, len(text), 3500):
+                  chunk = text[k:k+3500].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                  print(f"::notice title={title} {k//3500}::{chunk}")
           files = pathlib.Path('files.txt').read_text().split()
-          lines = []
+          inst = {pathlib.Path(f).name: hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest() for f in files if f.startswith('inst/')}
+          rows = []
           for f in files:
+              if not f.startswith('sol/'):
+                  continue
               b = pathlib.Path(f).read_bytes()
-              lines.append(f"{hashlib.sha256(b).hexdigest()}  {f}  {len(b)}")
-          notice("files", "\n".join(lines))
-          for name in ["inst.zip", "sol.zip"]:
-              notice("zip", hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest() + "  " + name)
-          sols = [f for f in files if f.startswith('sol/')]
-          for f in sols[:3]:
-              t = pathlib.Path(f).read_bytes()[:3000].decode('utf-8', 'replace')
-              notice("head " + f.replace('/', '_'), t)
+              same = inst.get(pathlib.Path(f).name) == hashlib.sha256(b).hexdigest()
+              rows.append(f"{f} {len(b)} same_as_instance={same}")
+          notice("solfiles", "\n".join(rows))
+          cand = [f for f in files if f.startswith('sol/') and 'Instance1.' in f]
+          for f in cand:
+              t = pathlib.Path(f).read_text(errors='replace')
+              tags = collections.Counter(re.findall(r'<([A-Za-z_]+)', t))
+              notice("tags " + pathlib.Path(f).name, str(tags.most_common(60)))
+              for key in ['Solution', 'Roster', 'Assign', 'Employee ID', 'Penalty']:
+                  j = t.find('<' + key)
+                  if j >= 0:
+                      notice(f"near {key} " + pathlib.Path(f).name, t[max(0, j-300):j+1500])
+                      break
           PY
