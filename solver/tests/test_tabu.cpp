@@ -69,15 +69,20 @@ TEST(Tabu, NeverWorseThanALegalStart) {
 
 TEST(Tabu, EachPartCanBeSwitchedOff) {
     const auto inst = test::mini();
-    for (int part = 0; part < 3; ++part) {
+    for (int part = 0; part < 5; ++part) {
         auto opt = quick(2000);
         opt.block_moves = part != 0;
         opt.adaptive_penalties = part != 1;
         opt.restarts = part != 2;
+        opt.pair_moves = part != 3;
+        opt.replans = part != 4;
         const auto res = tabu_search(inst, Roster(inst), opt);
         EXPECT_TRUE(res.breakdown.legal()) << "part " << part;
         if (part == 2) {
             EXPECT_EQ(res.restarts, 0);
+        }
+        if (part == 4) {
+            EXPECT_EQ(res.replans, 0);
         }
     }
 }

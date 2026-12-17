@@ -1,6 +1,7 @@
 // The fast move scores must equal the change in the full score, for every kind of move, on many random rosters.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <string>
@@ -18,9 +19,17 @@ Move random_move(const Instance& inst, Rng& rng) {
     const int i = rng.below(n);
     int j = rng.below(n - 1);
     if (j >= i) ++j;
-    switch (rng.below(3)) {
+    switch (rng.below(4)) {
         case 0:
             return Move::change(i, rng.below(h), rng.between(-1, inst.num_shifts() - 1));
+        case 3: {
+            if (h < 2) return Move::change(i, 0, rng.between(-1, inst.num_shifts() - 1));
+            const int d1 = rng.below(h);
+            int d2 = std::clamp(d1 + rng.between(-7, 7), 0, h - 1);
+            if (d2 == d1) d2 = d1 > 0 ? d1 - 1 : 1;
+            return Move::pair(i, d1, rng.between(-1, inst.num_shifts() - 1), d2,
+                              rng.between(-1, inst.num_shifts() - 1));
+        }
         case 1:
             return Move::swap(i, j, rng.below(h));
         default: {

@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "roster/instance.hpp"
@@ -51,17 +52,27 @@ using Weights = std::array<std::int64_t, kNumRules>;
 Weights default_weights();
 
 struct Move {
-    enum Kind : int { kChange, kSwap, kBlockSwap };
+    enum Kind : int { kChange, kSwap, kBlockSwap, kPair };
     Kind kind = kChange;
-    int i = 0;         // employee
-    int j = 0;         // second employee (swap, block swap)
-    int day = 0;       // first day
-    int length = 1;    // days covered (block swap)
-    int shift = kOff;  // new value (change)
+    int i = 0;          // employee
+    int j = 0;          // second employee (swap, block swap)
+    int day = 0;        // first day
+    int length = 1;     // days covered (block swap)
+    int shift = kOff;   // new value (change, pair)
+    int day2 = 0;       // second day (pair), after day
+    int shift2 = kOff;  // new value on day2 (pair)
 
-    static Move change(int i, int day, int shift) { return {kChange, i, i, day, 1, shift}; }
-    static Move swap(int i, int j, int day) { return {kSwap, i, j, day, 1, kOff}; }
-    static Move block_swap(int i, int j, int day, int length) { return {kBlockSwap, i, j, day, length, kOff}; }
+    static Move change(int i, int day, int shift) { return {kChange, i, i, day, 1, shift, day, shift}; }
+    static Move swap(int i, int j, int day) { return {kSwap, i, j, day, 1, kOff, day, kOff}; }
+    static Move block_swap(int i, int j, int day, int length) {
+        return {kBlockSwap, i, j, day, length, kOff, day, kOff};
+    }
+    // Two changes to one employee's roster, made together: day d1 becomes t1 and day d2 becomes t2 (d1 != d2).
+    // Moving a shift to another day keeps the employee's minutes and shift counts, which a single change cannot.
+    static Move pair(int i, int d1, int t1, int d2, int t2) {
+        if (d2 < d1) return {kPair, i, i, d2, 1, t2, d1, t1};
+        return {kPair, i, i, d1, 1, t1, d2, t2};
+    }
 };
 
 struct Delta {
@@ -85,10 +96,17 @@ public:
         return cover_count_[static_cast<std::size_t>(d * inst_->num_shifts() + t)];
     }
 
+    // Total amount by which employee i breaks the hard rules (all families added up), from scratch in O(horizon).
+    [[nodiscard]] std::int64_t employee_violation(int i) const;
+
     // Change in cost and violations if the move were made. Leaves the roster as it was.
     [[nodiscard]] Delta delta(const Move& m);
     // Makes the move and returns its delta.
     Delta apply(const Move& m);
+
+    // The same for replacing employee i's whole row (one value per day, kOff for a day off).
+    [[nodiscard]] Delta delta_row(int i, const std::vector<int>& row);
+    Delta apply_row(int i, const std::vector<int>& row);
 
     // True when the move changes nothing (same shift, or two employees with identical days).
     [[nodiscard]] bool is_null(const Move& m) const;
@@ -105,6 +123,8 @@ private:
     };
 
     void collect(const Move& m, std::vector<Cell>& cells) const;
+    bool row_cells(int i, const std::vector<int>& row, int& a, int& b);
+    Delta delta_cells(int first, int second, int a, int b);
     Local window_terms(int i, int a, int b) const;
     Local total_terms(int i, const std::vector<Cell>& cells, bool after) const;
     void commit(const std::vector<Cell>& cells);
@@ -120,6 +140,8 @@ private:
     Violations violation_{};
     std::vector<Cell> cells_;  // scratch
     std::vector<Cell> undo_;   // scratch
+    mutable std::vector<std::pair<int, int>> types_scratch_;
+    mutable std::vector<std::pair<int, int>> weekends_scratch_;
 };
 
 }  // namespace roster

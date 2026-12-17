@@ -1,14 +1,19 @@
-// The main method: tabu search with adaptive rule penalties and restarts (docs/plan.md section 3.2).
+// The main method: tabu search with adaptive rule penalties, restarts and ruin-and-recreate (docs/plan.md
+// section 3.2).
 //
 // Each iteration scores a candidate list of moves and makes the best one that is not tabu:
 //   - N1 change on random cells, biased to days where cover is short,
 //   - N2 swap of two employees on one of a few focus days,
-//   - N3 block swap of two employees over 2 to 7 days starting on a focus day.
+//   - N3 block swap of two employees over 2 to 7 days starting on a focus day,
+//   - N4 pair: one employee's shift moved to another day within a week, to fill a short shift or empty a full one,
+//   - repair moves (N1, N4 or N2) on employees who break a rule, while the roster is not legal.
 // A move is tabu if it changes an (employee, day) cell changed in the last theta iterations, theta drawn at random
 // from a range that grows with the number of employees. A tabu move is allowed if it gives a new best legal roster.
 // Every K iterations each rule's penalty weight is multiplied by (1 + delta) if the rule is broken and divided by it
 // if not (strategic oscillation). After L iterations without a new best, the search restarts from the best roster with
 // a kick of random block swaps.
+// Between iterations, N5 ruin and recreate takes a set share of the work: it clears one to replan_staff employees and
+// re-plans each whole row by dynamic programming (replan.hpp), keeping the result if it lowers the penalised score.
 #pragma once
 
 #include <cstdint>
@@ -22,9 +27,15 @@
 namespace roster {
 
 struct TabuOptions {
-    SearchOptions base;        // time limit, move limit, seed, starting weights, kick size
-    int candidates = 400;      // moves scored per iteration
-    int focus_days = 3;        // days the swaps are drawn from in one iteration
+    SearchOptions base;    // time limit, move limit, seed, starting weights, kick size
+    int candidates = 150;  // moves scored per iteration
+    int focus_days = 3;    // days the swaps are drawn from in one iteration
+    // Share of each kind in the candidate list; block swaps take the rest. Repair moves replace that share of the
+    // list while the roster breaks a rule.
+    double share_change = 0.25;
+    double share_pair = 0.25;
+    double share_swap = 0.30;
+    double share_repair = 0.30;
     double tenure_min = 0.15;  // theta range as a share of the number of employees, plus tenure_add
     double tenure_max = 0.40;
     int tenure_add = 3;
@@ -33,8 +44,12 @@ struct TabuOptions {
     double penalty_floor = 0.01;  // a weight stays within [floor, ceiling] times its starting value
     double penalty_ceiling = 100.0;
     std::int64_t stall_limit = 4000;  // L: iterations without a new best before a restart
+    double replan_share = 0.5;        // share of the work spent on ruin and recreate (N5), roughly a share of the time
+    int replan_staff = 3;             // at most this many employees cleared and re-planned at once
     // Switches for the ablation study.
     bool block_moves = true;
+    bool pair_moves = true;
+    bool replans = true;
     bool adaptive_penalties = true;
     bool restarts = true;
 };
@@ -47,6 +62,7 @@ struct HistoryPoint {
 
 struct TabuResult : SearchResult {
     std::int64_t iterations = 0;
+    std::int64_t replans = 0;  // re-plans that were made (improved the penalised score)
     double seconds_to_best = 0.0;
     std::vector<HistoryPoint> history;  // each new best legal roster
 };

@@ -19,7 +19,8 @@ from benchlib import DATA, ROOT, Job, instance_range, run_all, write_csv
 # Each entry: label and the --set arguments it changes from the defaults in solver/include/roster/tabu.hpp.
 SETTINGS: list[tuple[str, tuple[str, ...]]] = [
     ("default", ()),
-    ("candidates=150", ("candidates=150",)),
+    ("candidates=50", ("candidates=50",)),
+    ("candidates=400", ("candidates=400",)),
     ("candidates=1000", ("candidates=1000",)),
     ("tenure=short", ("tenure_min=0.05", "tenure_max=0.15")),
     ("tenure=long", ("tenure_min=0.3", "tenure_max=0.7")),
@@ -27,6 +28,11 @@ SETTINGS: list[tuple[str, tuple[str, ...]]] = [
     ("penalty_step=0.4", ("penalty_step=0.4",)),
     ("stall_limit=1000", ("stall_limit=1000",)),
     ("stall_limit=15000", ("stall_limit=15000",)),
+    ("replan_share=0.25", ("replan_share=0.25",)),
+    ("replan_share=0.75", ("replan_share=0.75",)),
+    ("replan_staff=1", ("replan_staff=1",)),
+    ("replan_staff=6", ("replan_staff=6",)),
+    ("share_pair=0.4", ("share_change=0.15", "share_pair=0.4", "share_swap=0.25")),
 ]
 
 

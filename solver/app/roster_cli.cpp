@@ -3,11 +3,14 @@
 //   roster info     <instance.txt>
 //   roster evaluate <instance.txt> <roster.xml>
 //   roster solve    <instance.txt> [--method greedy|hill|tabu] [--time 10] [--seed 1] [--out roster.xml]
-//                   [--history history.csv] [--no-blocks] [--fixed-penalties] [--no-restarts]
-//                   [--set name=value ...]   tabu parameters: candidates, focus_days, tenure_min, tenure_max,
-//                                            tenure_add, penalty_period, penalty_step, stall_limit, kick_size
+//                   [--history history.csv] [--no-blocks] [--no-pairs] [--no-replans] [--fixed-penalties]
+//                   [--no-restarts]
+//                   [--set name=value ...]   tabu parameters: candidates, focus_days, share_change, share_pair,
+//                                            share_swap, share_repair, tenure_min, tenure_max, tenure_add,
+//                                            penalty_period, penalty_step, stall_limit, replan_staff,
+//                                            replan_share, kick_size
 //
-// The last three switch off one part of the tabu search each, for the ablation study.
+// The --no-... switches turn off one part of the tabu search each, for the ablation study.
 //
 // `solve` prints one summary line of key=value pairs (read by scripts/) and then the score breakdown.
 #include <cstdlib>
@@ -30,12 +33,12 @@
 namespace {
 
 int usage() {
-    std::cerr
-        << "usage:\n"
-           "  roster info <instance.txt>\n"
-           "  roster evaluate <instance.txt> <roster.xml>\n"
-           "  roster solve <instance.txt> [--method greedy|hill|tabu] [--time SECONDS] [--seed N] [--out FILE]\n"
-           "               [--history FILE] [--no-blocks] [--fixed-penalties] [--no-restarts] [--set NAME=VALUE]\n";
+    std::cerr << "usage:\n"
+                 "  roster info <instance.txt>\n"
+                 "  roster evaluate <instance.txt> <roster.xml>\n"
+                 "  roster solve <instance.txt> [--method greedy|hill|tabu] [--time SECONDS] [--seed N] [--out FILE]\n"
+                 "               [--history FILE] [--no-blocks] [--no-pairs] [--no-replans] [--fixed-penalties] "
+                 "[--no-restarts] [--set NAME=VALUE]\n";
     return 2;
 }
 
@@ -56,6 +59,14 @@ bool set_param(roster::TabuOptions& t, const std::string& kv) {
         t.candidates = std::stoi(v);
     else if (name == "focus_days")
         t.focus_days = std::stoi(v);
+    else if (name == "share_change")
+        t.share_change = std::stod(v);
+    else if (name == "share_pair")
+        t.share_pair = std::stod(v);
+    else if (name == "share_swap")
+        t.share_swap = std::stod(v);
+    else if (name == "share_repair")
+        t.share_repair = std::stod(v);
     else if (name == "tenure_min")
         t.tenure_min = std::stod(v);
     else if (name == "tenure_max")
@@ -68,6 +79,10 @@ bool set_param(roster::TabuOptions& t, const std::string& kv) {
         t.penalty_step = std::stod(v);
     else if (name == "stall_limit")
         t.stall_limit = std::stoll(v);
+    else if (name == "replan_staff")
+        t.replan_staff = std::stoi(v);
+    else if (name == "replan_share")
+        t.replan_share = std::stod(v);
     else if (name == "kick_size")
         t.base.kick_size = std::stoi(v);
     else
@@ -106,6 +121,14 @@ int main(int argc, char** argv) {
                 const auto& a = args[k];
                 if (a == "--no-blocks") {
                     tabu.block_moves = false;
+                    continue;
+                }
+                if (a == "--no-pairs") {
+                    tabu.pair_moves = false;
+                    continue;
+                }
+                if (a == "--no-replans") {
+                    tabu.replans = false;
                     continue;
                 }
                 if (a == "--fixed-penalties") {
