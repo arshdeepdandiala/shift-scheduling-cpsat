@@ -73,7 +73,7 @@ jobs:
 
   tune:
     name: tuning grid on instances 1-6 (10 s, 2 seeds)
-    if: github.event_name == 'workflow_dispatch' && inputs.tune || github.event_name == 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && inputs.tune
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
