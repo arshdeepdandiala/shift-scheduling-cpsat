@@ -14,14 +14,76 @@ std::string trim(const std::string& s) {
     return s.substr(first, last - first + 1);
 }
 
-// Text between <tag> and </tag>, searching from pos inside [pos, end). Throws if missing.
-std::string element(const std::string& text, const std::string& tag, std::size_t pos, std::size_t end) {
-    const std::string open = "<" + tag + ">";
-    const std::string close = "</" + tag + ">";
-    const auto a = text.find(open, pos);
-    const auto b = text.find(close, a == std::string::npos ? pos : a);
-    if (a == std::string::npos || b == std::string::npos || b > end) throw std::runtime_error("missing <" + tag + ">");
-    return trim(text.substr(a + open.size(), b - a - open.size()));
+bool is_space(char c) {
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n';
+}
+
+// Position of the next start tag <name ...> or <name> at or after pos, before end; npos if none. A tag whose name
+// only starts with `name` (such as <Employees> for <Employee>) does not count.
+std::size_t find_tag(const std::string& text, const std::string& name, std::size_t pos, std::size_t end) {
+    while ((pos = text.find("<" + name, pos)) != std::string::npos && pos < end) {
+        const std::size_t after = pos + 1 + name.size();
+        if (after < text.size() && (is_space(text[after]) || text[after] == '>' || text[after] == '/')) return pos;
+        pos = after;
+    }
+    return std::string::npos;
+}
+
+// End of the element whose start tag is at pos: the position just past </name>, or past "/>" for an empty element.
+std::size_t element_end(const std::string& text, const std::string& name, std::size_t pos) {
+    const auto gt = text.find('>', pos);
+    if (gt == std::string::npos) throw std::runtime_error("unclosed <" + name + ">");
+    if (text[gt - 1] == '/') return gt + 1;
+    const auto close = text.find("</" + name, gt);
+    if (close == std::string::npos) throw std::runtime_error("missing </" + name + ">");
+    const auto close_gt = text.find('>', close);
+    if (close_gt == std::string::npos) throw std::runtime_error("unclosed </" + name + ">");
+    return close_gt + 1;
+}
+
+// Value of attribute `name` in the start tag at pos, in single or double quotes, spaces allowed around '='.
+std::string attribute(const std::string& text, std::size_t pos, const std::string& name) {
+    const auto gt = text.find('>', pos);
+    const std::string tag = text.substr(pos, gt - pos);
+    std::size_t k = 0;
+    while ((k = tag.find(name, k)) != std::string::npos) {
+        const bool starts_word = k > 0 && is_space(tag[k - 1]);
+        std::size_t e = k + name.size();
+        while (e < tag.size() && is_space(tag[e])) ++e;
+        if (starts_word && e < tag.size() && tag[e] == '=') {
+            ++e;
+            while (e < tag.size() && is_space(tag[e])) ++e;
+            if (e < tag.size() && (tag[e] == '"' || tag[e] == '\'')) {
+                const auto close = tag.find(tag[e], e + 1);
+                if (close != std::string::npos) return tag.substr(e + 1, close - e - 1);
+            }
+        }
+        k += name.size();
+    }
+    throw std::runtime_error("<Employee> without ID");
+}
+
+// Trimmed text of the first <name> element inside [pos, end). Throws if missing.
+std::string child_text(const std::string& text, const std::string& name, std::size_t pos, std::size_t end) {
+    const auto a = find_tag(text, name, pos, end);
+    if (a == std::string::npos) throw std::runtime_error("missing <" + name + ">");
+    const auto gt = text.find('>', a);
+    const auto close = text.find("</" + name, gt);
+    if (close == std::string::npos || close > end) throw std::runtime_error("missing </" + name + ">");
+    return trim(text.substr(gt + 1, close - gt - 1));
+}
+
+// The text with XML comments blanked out, so a commented-out element is not read.
+std::string without_comments(std::string text) {
+    std::size_t a = 0;
+    while ((a = text.find("<!--", a)) != std::string::npos) {
+        const auto b = text.find("-->", a);
+        const auto stop = b == std::string::npos ? text.size() : b + 3;
+        for (std::size_t k = a; k < stop; ++k)
+            if (!is_space(text[k])) text[k] = ' ';
+        a = stop;
+    }
+    return text;
 }
 
 }  // namespace
@@ -39,25 +101,21 @@ std::string Roster::grid(const Instance& inst) const {
     return out;
 }
 
-Roster parse_roster_xml(const std::string& text, const Instance& inst) {
+Roster parse_roster_xml(const std::string& raw, const Instance& inst) {
+    const std::string text = without_comments(raw);
     Roster r(inst);
     std::size_t pos = 0;
-    while ((pos = text.find("<Employee", pos)) != std::string::npos) {
-        const auto tag_end = text.find('>', pos);
-        const auto end = text.find("</Employee>", pos);
-        if (tag_end == std::string::npos || end == std::string::npos) throw std::runtime_error("unclosed <Employee>");
-        const std::string tag = text.substr(pos, tag_end - pos);
-        const auto q = tag.find("ID=\"");
-        if (q == std::string::npos) throw std::runtime_error("<Employee> without ID");
-        const std::string id = tag.substr(q + 4, tag.find('"', q + 4) - q - 4);
+    while ((pos = find_tag(text, "Employee", pos, text.size())) != std::string::npos) {
+        const auto end = element_end(text, "Employee", pos);
+        const std::string id = attribute(text, pos, "ID");
         const int i = inst.staff_index(id);
         if (i < 0) throw std::runtime_error("roster names unknown staff " + id);
 
-        std::size_t a = tag_end;
-        while ((a = text.find("<Assign>", a)) != std::string::npos && a < end) {
-            const auto a_end = text.find("</Assign>", a);
-            const int d = std::stoi(element(text, "Day", a, a_end));
-            const std::string shift = element(text, "Shift", a, a_end);
+        std::size_t a = pos + 1;
+        while ((a = find_tag(text, "Assign", a, end)) != std::string::npos) {
+            const auto a_end = element_end(text, "Assign", a);
+            const int d = std::stoi(child_text(text, "Day", a, a_end));
+            const std::string shift = child_text(text, "Shift", a, a_end);
             const int t = inst.shift_index(shift);
             if (d < 0 || d >= inst.horizon) throw std::runtime_error("day outside the horizon for staff " + id);
             if (t < 0) throw std::runtime_error("unknown shift " + shift + " for staff " + id);

@@ -67,6 +67,21 @@ TEST(Roster, XmlRoundTrip) {
     EXPECT_EQ(read_roster_xml(path, inst), r);
 }
 
+TEST(Roster, XmlAcceptsTheFormsXmlAllows) {
+    // A wrapper whose name starts with "Employee", single quotes, spaces around '=', other attributes, whitespace in
+    // tags, an empty employee and a comment: all are valid XML and must read the same as the plain form.
+    const auto inst = test::mini();
+    const auto r = parse_roster_xml(
+        "<?xml version='1.0'?>\n<!-- <Employee ID=\"A\"><Assign><Day>6</Day><Shift>L</Shift></Assign></Employee> -->"
+        "<Roster><SchedulingPeriodFile>mini.ros</SchedulingPeriodFile><Employees>"
+        "<Employee Name='x' ID = 'A' >\n<Assign >\n<Day> 0 </Day>\n<Shift>E</Shift></Assign></Employee>"
+        "<Employee ID=\"C\"/></Employees></Roster>",
+        inst);
+    Roster expected(inst);
+    expected.set(inst.staff_index("A"), 0, inst.shift_index("E"));
+    EXPECT_EQ(r, expected);
+}
+
 TEST(Roster, XmlRejectsClashesAndUnknownIds) {
     const auto inst = test::mini();
     EXPECT_THROW(parse_roster_xml("<Roster><Employee ID=\"C\"><Assign><Day>3</Day><Shift>E</Shift></Assign>"
