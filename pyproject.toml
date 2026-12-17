@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "shiftsched"
-version = "0.1.0"
-description = "Staff rostering with labour rules and fairness, solved with OR-Tools CP-SAT"
+version = "0.3.0"
+description = "Staff rostering with labour rules: checker, CP-SAT yardstick and scripts for a C++ tabu search"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Arshdeep Singh" }]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["ortools==9.15.6755"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]

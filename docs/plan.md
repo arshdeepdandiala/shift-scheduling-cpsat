@@ -157,9 +157,27 @@ reported roster is scored again by the Python checker.
 | N1 change | One employee, one day: to another shift, to off, or from off | Fixes cover and requests one cell at a time |
 | N2 swap | Two employees exchange their assignments on one day | Fixes requests and rule breaks without touching cover |
 | N3 block swap | Two employees exchange assignments over $k$ consecutive days, $k \in \{2,\dots,7\}$ | Moves whole runs; single-cell moves cannot repair run-length rules without passing through worse rosters |
+| N4 pair | One employee's shift moves to another day within a week (aimed at a short or over-full shift) | Changes cover while keeping the employee's minutes and shift counts, which N1 alone breaks |
+| N5 ruin and recreate | Clear one to three employees' rows, then re-plan each whole row by dynamic programming with the others fixed | Large moves the single-cell moves cannot reach; see below |
 
-**Search.** Each iteration scores a candidate list of moves (all N2/N3 moves on a few days chosen where cover is short
-or a rule is broken, plus a random sample of N1), and takes the best move that is not tabu. A move is tabu if it
+N1, N2 and N3 are cover-neutral or cover-breaking in a way that fights the minutes rule: an employee whose minutes
+are near the minimum cannot drop a shift on a full day without breaking it. N4 and N5 were added in M3 after the
+first benchmark run showed the search stuck with N1–N3 alone (average gap 43% on instances 1–12 at 5 s, three
+instances with no legal roster at 20 s).
+
+**Re-planning one employee (N5).** With every other row fixed, an employee's cost is a sum over days (the change in
+cover cost from adding them to a cell, plus their requests), and their hard rules can be tracked day by day: the shift
+the day before (rest), the length of the current run of shifts or days off and whether it touches the first day
+(run rules), weekends worked, and minutes worked in units of the greatest common divisor of the shift lengths. Dynamic
+programming over days with that state finds the cheapest row that keeps all of them. The limit on shifts of each type
+is left out of the state and priced instead (Lagrangian relaxation): a type over its limit gets a price per shift and
+the walk is repeated (prices are raised at most four times). Only reachable states are stored, so memory follows what is reachable. A unit
+test lists every row on small instances and checks the walk finds the true best. Ruin and recreate takes a fixed share
+of the work (counted, not timed, so a seeded run with a move limit is the same on any machine).
+
+**Search.** Each iteration scores a candidate list of moves (N2/N3 on a few focus days chosen where cover is short,
+N4 aimed at short and over-full shifts, a random sample of N1, and repair moves on employees who break a rule while
+the roster is not legal), and takes the best move that is not tabu. A move is tabu if it
 changes an (employee, day) cell changed in the last $\theta$ iterations, with $\theta$ drawn at random from a range
 that scales with the number of employees; a tabu move is allowed if it gives a new best roster (aspiration).
 
@@ -169,7 +187,7 @@ break a rule to reach better legal ones, instead of fixing a huge penalty up fro
 
 **Restarts.** After $L$ iterations without a new best, the search restarts from the best legal roster with a random
 kick of block swaps. Seeded, so a run can be repeated exactly. Parameters ($\theta$ range, $K$, $\delta$, $L$, kick
-size) are tuned on instances 1–6 only and then frozen for all 24, so the tuning does not leak into the results.
+size, candidate list size and mix, N5 share and size) are tuned on instances 1–6 only and then frozen for all 24, so the tuning does not leak into the results.
 
 ### 3.3 Language: C++20 for the search
 

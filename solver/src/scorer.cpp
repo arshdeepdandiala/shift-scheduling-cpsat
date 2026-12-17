@@ -167,6 +167,8 @@ bool Evaluator::is_null(const Move& m) const {
     switch (m.kind) {
         case Move::kChange:
             return roster_.get(m.i, m.day) == m.shift;
+        case Move::kPair:
+            return roster_.get(m.i, m.day) == m.shift && roster_.get(m.i, m.day2) == m.shift2;
         case Move::kSwap:
             return m.i == m.j || roster_.get(m.i, m.day) == roster_.get(m.j, m.day);
         case Move::kBlockSwap:
@@ -183,6 +185,10 @@ void Evaluator::collect(const Move& m, std::vector<Cell>& cells) const {
     switch (m.kind) {
         case Move::kChange:
             cells.push_back({m.i, m.day, m.shift});
+            break;
+        case Move::kPair:
+            cells.push_back({m.i, m.day, m.shift});
+            cells.push_back({m.i, m.day2, m.shift2});
             break;
         case Move::kSwap:
         case Move::kBlockSwap: {
@@ -239,26 +245,27 @@ Evaluator::Local Evaluator::total_terms(int i, const std::vector<Cell>& cells, b
     const int nw = inst_->num_weekends();
     int minutes = minutes_[ux(i)];
     int weekends = weekends_[ux(i)];
-    // Shift types and weekends this move touches, with their changed counts. Moves touch at most 7 days.
-    std::array<std::pair<int, int>, 32> types{};  // (type, new count)
-    std::size_t n_types = 0;
-    std::array<std::pair<int, int>, 8> wks{};  // (weekend, new days worked)
-    std::size_t n_wks = 0;
+    // Shift types and weekends this move touches, with their changed counts. Most moves touch a few days, so a short
+    // list searched in order beats a lookup table.
+    auto& types = types_scratch_;   // (type, new count)
+    auto& wks = weekends_scratch_;  // (weekend, new days worked)
+    types.clear();
+    wks.clear();
     auto bump_type = [&](int t, int by) {
-        for (std::size_t k = 0; k < n_types; ++k)
-            if (types[k].first == t) {
-                types[k].second += by;
+        for (auto& e : types)
+            if (e.first == t) {
+                e.second += by;
                 return;
             }
-        types[n_types++] = {t, shift_count_[ux(i * nt + t)] + by};
+        types.emplace_back(t, shift_count_[ux(i * nt + t)] + by);
     };
     auto bump_weekend = [&](int w, int by) {
-        for (std::size_t k = 0; k < n_wks; ++k)
-            if (wks[k].first == w) {
-                wks[k].second += by;
+        for (auto& e : wks)
+            if (e.first == w) {
+                e.second += by;
                 return;
             }
-        wks[n_wks++] = {w, weekend_days_[ux(i * nw + w)] + by};
+        wks.emplace_back(w, weekend_days_[ux(i * nw + w)] + by);
     };
     for (const auto& c : cells) {
         if (c.i != i) continue;
@@ -275,40 +282,60 @@ Evaluator::Local Evaluator::total_terms(int i, const std::vector<Cell>& cells, b
         const int w = inst_->weekend_of(c.d);
         if (w >= 0 && (old == kOff) != (c.value == kOff)) bump_weekend(w, after ? (old == kOff ? 1 : -1) : 0);
     }
-    for (std::size_t k = 0; k < n_types; ++k)
-        out.violation[kMaxShifts] += std::max(0, types[k].second - s.max_shifts[ux(types[k].first)]);
+    for (const auto& [t, count] : types) out.violation[kMaxShifts] += std::max(0, count - s.max_shifts[ux(t)]);
     out.violation[kMinutes] = std::max({0, minutes - s.max_minutes, s.min_minutes - minutes});
     if (after)
-        for (std::size_t k = 0; k < n_wks; ++k) {
-            const bool was = weekend_days_[ux(i * nw + wks[k].first)] > 0;
-            const bool is = wks[k].second > 0;
+        for (const auto& [w, days] : wks) {
+            const bool was = weekend_days_[ux(i * nw + w)] > 0;
+            const bool is = days > 0;
             weekends += (is ? 1 : 0) - (was ? 1 : 0);
         }
     out.violation[kWeekends] = std::max(0, weekends - s.max_weekends);
     return out;
 }
 
-Delta Evaluator::delta(const Move& m) {
-    Delta out;
-    collect(m, cells_);
+std::int64_t Evaluator::employee_violation(int i) const {
+    static const std::vector<Cell> kNone;
+    const Local w = window_terms(i, 0, inst_->horizon - 1);
+    const Local t = total_terms(i, kNone, false);
+    // total_terms only counts shift types a move touches, so the shift-type limits are added here.
+    const Staff& s = inst_->staff[ux(i)];
     const int nt = inst_->num_shifts();
-    const int a = m.day;
-    const int b = std::min(m.day + (m.kind == Move::kChange ? 1 : m.length), inst_->horizon) - 1;
-    const int first = m.i;
-    const int second = m.kind == Move::kChange ? -1 : m.j;
+    std::int64_t sum = 0;
+    for (int k = 0; k < nt; ++k) sum += std::max(0, shift_count_[ux(i * nt + k)] - s.max_shifts[ux(k)]);
+    for (std::size_t r = 0; r < w.violation.size(); ++r)
+        if (r != kMaxShifts) sum += w.violation[r] + t.violation[r];
+    return sum;
+}
 
-    // Cover: only a change moves people between (day, shift) cells; swaps keep every count.
-    if (m.kind == Move::kChange) {
-        const int old = roster_.get(m.i, m.day);
-        if (old != m.shift) {
+Delta Evaluator::delta(const Move& m) {
+    collect(m, cells_);
+    const bool one_employee = m.kind == Move::kChange || m.kind == Move::kPair;
+    const int b = m.kind == Move::kChange ? m.day
+                  : m.kind == Move::kPair ? m.day2
+                                          : std::min(m.day + m.length, inst_->horizon) - 1;
+    return delta_cells(m.i, one_employee ? -1 : m.j, m.day, b);
+}
+
+// Scores cells_ (the changes of one move) for employees first and second (-1 for none), whose changed days all lie
+// in [a, b].
+Delta Evaluator::delta_cells(int first, int second, int a, int b) {
+    Delta out;
+    const int nt = inst_->num_shifts();
+    // Cover: only changes to one employee move people between (day, shift) cells; swaps keep every count. Cells of
+    // one employee are on different days, so each can be scored on its own.
+    if (second < 0) {
+        for (const auto& cell : cells_) {
+            const int old = roster_.get(cell.i, cell.d);
+            if (old == cell.value) continue;
             if (old != kOff) {
-                const Cover& c = inst_->cover(m.day, old);
-                const int n = cover_count_[ux(m.day * nt + old)];
+                const Cover& c = inst_->cover(cell.d, old);
+                const int n = cover_count_[ux(cell.d * nt + old)];
                 out.cost += cover_cost(c, n - 1) - cover_cost(c, n);
             }
-            if (m.shift != kOff) {
-                const Cover& c = inst_->cover(m.day, m.shift);
-                const int n = cover_count_[ux(m.day * nt + m.shift)];
+            if (cell.value != kOff) {
+                const Cover& c = inst_->cover(cell.d, cell.value);
+                const int n = cover_count_[ux(cell.d * nt + cell.value)];
                 out.cost += cover_cost(c, n + 1) - cover_cost(c, n);
             }
         }
@@ -333,6 +360,38 @@ Delta Evaluator::delta(const Move& m) {
         if (e >= 0) add(window_terms(e, a, b), +1);
     for (const auto& c : undo_) roster_.set(c.i, c.d, c.value);
     return out;
+}
+
+bool Evaluator::row_cells(int i, const std::vector<int>& row, int& a, int& b) {
+    cells_.clear();
+    a = -1;
+    b = -1;
+    for (int d = 0; d < inst_->horizon; ++d) {
+        if (roster_.get(i, d) == row[ux(d)]) continue;
+        cells_.push_back({i, d, row[ux(d)]});
+        if (a < 0) a = d;
+        b = d;
+    }
+    return a >= 0;
+}
+
+Delta Evaluator::delta_row(int i, const std::vector<int>& row) {
+    int a = 0;
+    int b = 0;
+    if (!row_cells(i, row, a, b)) return {};
+    return delta_cells(i, -1, a, b);
+}
+
+Delta Evaluator::apply_row(int i, const std::vector<int>& row) {
+    int a = 0;
+    int b = 0;
+    if (!row_cells(i, row, a, b)) return {};
+    const Delta d = delta_cells(i, -1, a, b);
+    row_cells(i, row, a, b);
+    commit(cells_);
+    cost_ += d.cost;
+    for (std::size_t r = 0; r < violation_.size(); ++r) violation_[r] += d.violation[r];
+    return d;
 }
 
 void Evaluator::commit(const std::vector<Cell>& cells) {

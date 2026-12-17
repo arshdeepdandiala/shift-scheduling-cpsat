@@ -1,0 +1,394 @@
+#include "roster/tabu.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <limits>
+#include <utility>
+
+#include "roster/replan.hpp"
+#include "roster/search_util.hpp"
+
+namespace roster {
+namespace {
+
+std::size_t ux(int k) {
+    return static_cast<std::size_t>(k);
+}
+
+// Walk transitions that take about as long as scoring one move (about 9 ns against 250 ns on the benchmark).
+constexpr double kMoveWork = 25.0;
+
+bool legal_after(const Evaluator& ev, const Delta& d) {
+    for (int r = 0; r < kNumRules; ++r)
+        if (ev.violation()[ux(r)] + d.violation[ux(r)] != 0) return false;
+    return true;
+}
+
+class Tabu {
+public:
+    Tabu(const Instance& inst, const Roster& start, const TabuOptions& opt)
+        : inst_(inst),
+          opt_(opt),
+          rng_(opt.base.seed),
+          ev_(inst, start),
+          planner_(inst),
+          tabu_until_(ux(inst.num_staff() * inst.horizon), 0) {
+        const int n = inst.num_staff();
+        tenure_lo_ = opt.tenure_add + static_cast<int>(std::lround(opt.tenure_min * n));
+        tenure_hi_ = std::max(tenure_lo_, opt.tenure_add + static_cast<int>(std::lround(opt.tenure_max * n)));
+        for (int r = 0; r < kNumRules; ++r) {
+            start_weight_[ux(r)] = static_cast<double>(opt.base.weights[ux(r)]);
+            lambda_[ux(r)] = start_weight_[ux(r)];
+        }
+        refresh_weights();
+        best_any_ = ev_.roster();
+        best_any_score_ = ev_.weighted(opt.base.weights);
+        if (ev_.legal()) record_best();
+    }
+
+    TabuResult run() {
+        const int n = inst_.num_staff();
+        if (n < 2) return finish();  // nothing to swap; the start roster is the answer
+        std::int64_t stall = 0;
+        while (clock_.seconds() < opt_.base.time_limit &&
+               (opt_.base.max_moves < 0 || res_.iterations < opt_.base.max_moves)) {
+            ++res_.iterations;
+            pick_focus_days();
+            if (step()) ++res_.moves;
+            // Re-plans run whenever they have used less than their share of the work so far, so their cost (which
+            // grows with the horizon) never crowds out the tabu moves. Work is counted, not timed, so a run with a
+            // move limit is the same for a seed on any machine: one scored move counts as kMoveWork walk transitions,
+            // about their ratio in time.
+            if (opt_.replans && opt_.replan_share > 0.0) {
+                const double moves_work = static_cast<double>(res_.evaluations) * kMoveWork;
+                const double replan_work = static_cast<double>(planner_.work());
+                if (replan_work * (1.0 - opt_.replan_share) <= opt_.replan_share * moves_work) replan();
+            }
+            if (ev_.legal() && (!have_best_ || ev_.cost() < best_cost_)) {
+                record_best();
+                stall = 0;
+            } else {
+                ++stall;
+                if (!have_best_) {
+                    const auto score = ev_.weighted(opt_.base.weights);
+                    if (score < best_any_score_) {
+                        best_any_ = ev_.roster();
+                        best_any_score_ = score;
+                        stall = 0;
+                    }
+                }
+            }
+            if (opt_.adaptive_penalties && res_.iterations % opt_.penalty_period == 0) adapt_penalties();
+            if (opt_.restarts && stall >= opt_.stall_limit) {
+                restart();
+                stall = 0;
+            }
+        }
+        return finish();
+    }
+
+private:
+    // Scores the candidate list and makes the best allowed move. Returns false if every candidate was tabu or null.
+    bool step() {
+        Move best_move;
+        std::int64_t best_value = std::numeric_limits<std::int64_t>::max();
+        bool found = false;
+        for (int c = 0; c < opt_.candidates; ++c) {
+            const Move m = candidate();
+            if (ev_.is_null(m)) continue;
+            const Delta d = ev_.delta(m);
+            ++res_.evaluations;
+            const std::int64_t value = d.weighted(weights_);
+            if (value >= best_value) continue;
+            if (is_tabu(m)) {
+                const bool new_best = legal_after(ev_, d) && (!have_best_ || ev_.cost() + d.cost < best_cost_);
+                if (!new_best) continue;  // aspiration: a tabu move is allowed only if it gives a new best roster
+            }
+            best_value = value;
+            best_move = m;
+            found = true;
+        }
+        if (!found) return false;
+        ev_.apply(best_move);
+        make_tabu(best_move);
+        return true;
+    }
+
+    Move candidate() {
+        const int n = inst_.num_staff();
+        const int h = inst_.horizon;
+        const double u = rng_.unit();
+        const int i = rng_.below(n);
+        int j = rng_.below(n - 1);
+        if (j >= i) ++j;
+        const int focus = focus_[ux(rng_.below(static_cast<int>(focus_.size())))];
+        if (!bad_.empty() && rng_.unit() < opt_.share_repair) return repair_move();
+        if (u < opt_.share_change) {
+            const int d = rng_.unit() < 0.5 ? focus : rng_.below(h);
+            return Move::change(i, d, rng_.between(-1, inst_.num_shifts() - 1));
+        }
+        if (u < opt_.share_change + opt_.share_pair && opt_.pair_moves && h > 1) return cover_move();
+        if (u < opt_.share_change + opt_.share_pair + opt_.share_swap || !opt_.block_moves || h < 2)
+            return Move::swap(i, j, focus);
+        const int len = rng_.between(2, std::min(7, h));
+        const int first = std::clamp(focus - rng_.below(len), 0, h - len);
+        return Move::block_swap(i, j, first, len);
+    }
+
+    // N4: moves a shift of one employee to another day within a week, to fill a shift that is short or to empty one
+    // that is over. The employee's minutes and shift counts stay the same, which a single change cannot manage.
+    Move cover_move() {
+        const int n = inst_.num_staff();
+        const bool fill = !short_.empty() && (over_.empty() || rng_.unit() < 0.7);
+        if (!fill && over_.empty()) return random_pair();
+        const auto [d, t] = fill ? short_[ux(rng_.below(static_cast<int>(short_.size())))]
+                                 : over_[ux(rng_.below(static_cast<int>(over_.size())))];
+        const int i0 = rng_.below(n);
+        for (int k = 0; k < n; ++k) {  // first employee from a random start who can give or take the shift
+            const int i = (i0 + k) % n;
+            const int now = ev_.roster().get(i, d);
+            if (fill ? now == t : now != t) continue;
+            if (fill && now != kOff) return Move::change(i, d, t);  // a change of shift type keeps the day worked
+            // Another day nearby to balance it: a day worked (to give up) when filling, a day off when emptying.
+            const int other = nearby_day(i, d, /*working=*/fill);
+            if (other < 0) return Move::change(i, d, fill ? t : kOff);
+            if (fill) return Move::pair(i, d, t, other, kOff);
+            return Move::pair(i, d, kOff, other, best_shift_on(other, t));
+        }
+        return random_pair();
+    }
+
+    // A move on an employee who breaks a rule: a change, a pair or a swap with someone else, on a random day.
+    Move repair_move() {
+        const int n = inst_.num_staff();
+        const int h = inst_.horizon;
+        const int i = bad_[ux(rng_.below(static_cast<int>(bad_.size())))];
+        const int d = rng_.below(h);
+        const double u = rng_.unit();
+        if (u < 0.4 || h < 2) return Move::change(i, d, rng_.between(-1, inst_.num_shifts() - 1));
+        if (u < 0.7) {
+            int d2 = std::clamp(d + rng_.between(-7, 7), 0, h - 1);
+            if (d2 == d) d2 = d > 0 ? d - 1 : 1;
+            return Move::pair(i, d, ev_.roster().get(i, d2), d2, ev_.roster().get(i, d));
+        }
+        int j = rng_.below(n - 1);
+        if (j >= i) ++j;
+        return Move::swap(i, j, d);
+    }
+
+    Move random_pair() {
+        const int h = inst_.horizon;
+        const int i = rng_.below(inst_.num_staff());
+        const int d1 = rng_.below(h);
+        int d2 = std::clamp(d1 + rng_.between(-7, 7), 0, h - 1);
+        if (d2 == d1) d2 = d1 > 0 ? d1 - 1 : 1;
+        return Move::pair(i, d1, ev_.roster().get(i, d2), d2, ev_.roster().get(i, d1));
+    }
+
+    // A random day within 7 of d on which employee i works (working) or is off (!working); -1 if there is none.
+    int nearby_day(int i, int d, bool working) {
+        const int h = inst_.horizon;
+        const int lo = std::max(0, d - 7);
+        const int hi = std::min(h - 1, d + 7);
+        const int span = hi - lo + 1;
+        const int start = rng_.below(span);
+        for (int k = 0; k < span; ++k) {
+            const int e = lo + (start + k) % span;
+            if (e != d && ev_.roster().works(i, e) == working) return e;
+        }
+        return -1;
+    }
+
+    // The shift on day d that is shortest of people, or the given shift if none is short.
+    int best_shift_on(int d, int fallback) const {
+        int best = fallback;
+        int most = 0;
+        for (int t = 0; t < inst_.num_shifts(); ++t) {
+            const int missing = inst_.cover(d, t).requirement - ev_.cover_count(d, t);
+            if (missing > most) {
+                most = missing;
+                best = t;
+            }
+        }
+        return best;
+    }
+
+    // Half of the focus days are days with a cover shortfall, when there are any; the rest are random.
+    void pick_focus_days() {
+        const int h = inst_.horizon;
+        const int nt = inst_.num_shifts();
+        short_days_.clear();
+        short_.clear();
+        over_.clear();
+        for (int d = 0; d < h; ++d) {
+            bool day_short = false;
+            for (int t = 0; t < nt; ++t) {
+                const int have = ev_.cover_count(d, t);
+                const int need = inst_.cover(d, t).requirement;
+                if (have < need) {
+                    short_.push_back({d, t});
+                    day_short = true;
+                } else if (have > need) {
+                    over_.push_back({d, t});
+                }
+            }
+            if (day_short) short_days_.push_back(d);
+        }
+        bad_.clear();
+        if (!ev_.legal())
+            for (int i = 0; i < inst_.num_staff(); ++i)
+                if (ev_.employee_violation(i) > 0) bad_.push_back(i);
+        focus_.clear();
+        for (int k = 0; k < opt_.focus_days; ++k) {
+            const bool shortfall = !short_days_.empty() && rng_.unit() < 0.5;
+            focus_.push_back(shortfall ? short_days_[ux(rng_.below(static_cast<int>(short_days_.size())))]
+                                       : rng_.below(h));
+        }
+    }
+
+    // N5: ruin and recreate. Clears the rows of k employees (one who breaks a rule first, if any), then re-plans them
+    // one at a time in random order, each seeing the cover the others left. The new rows are kept if together they
+    // lower the penalised score; otherwise the old rows go back.
+    void replan() {
+        const int n = inst_.num_staff();
+        const int h = inst_.horizon;
+        const int k = std::min(n, rng_.between(1, std::max(1, opt_.replan_staff)));
+        picked_.clear();
+        picked_.push_back(bad_.empty() ? rng_.below(n) : bad_[ux(rng_.below(static_cast<int>(bad_.size())))]);
+        while (static_cast<int>(picked_.size()) < k) {
+            const int e = rng_.below(n);
+            if (std::find(picked_.begin(), picked_.end(), e) == picked_.end()) picked_.push_back(e);
+        }
+        saved_.resize(picked_.size());
+        const std::vector<int> off(ux(h), kOff);
+        std::int64_t total = 0;
+        for (std::size_t a = 0; a < picked_.size(); ++a) {
+            const int e = picked_[a];
+            saved_[a].resize(ux(h));
+            for (int d = 0; d < h; ++d) saved_[a][ux(d)] = ev_.roster().get(e, d);
+            total += ev_.apply_row(e, off).weighted(weights_);
+        }
+        bool complete = true;
+        for (const int e : picked_) {
+            const ReplanResult r = planner_.best_row(ev_, e);
+            if (!r.found) {
+                complete = false;
+                break;
+            }
+            total += ev_.apply_row(e, r.row).weighted(weights_);
+        }
+        if (!complete || total >= 0) {
+            for (std::size_t a = 0; a < picked_.size(); ++a) ev_.apply_row(picked_[a], saved_[a]);
+            return;
+        }
+        const auto until = res_.iterations + rng_.between(tenure_lo_, tenure_hi_);
+        for (std::size_t a = 0; a < picked_.size(); ++a)
+            for (int d = 0; d < h; ++d)
+                if (ev_.roster().get(picked_[a], d) != saved_[a][ux(d)]) tabu_until_[ux(picked_[a] * h + d)] = until;
+        ++res_.replans;
+    }
+
+    bool is_tabu(const Move& m) const {
+        const auto it = res_.iterations;
+        auto cell = [&](int i, int d) { return tabu_until_[ux(i * inst_.horizon + d)] > it; };
+        if (m.kind == Move::kChange) return cell(m.i, m.day);
+        if (m.kind == Move::kPair) return cell(m.i, m.day) || cell(m.i, m.day2);
+        for (int d = m.day; d < m.day + m.length; ++d)
+            if (ev_.roster().get(m.i, d) != ev_.roster().get(m.j, d) && (cell(m.i, d) || cell(m.j, d))) return true;
+        return false;
+    }
+
+    // Called after the move is made, so changed cells are those where the two employees still differ.
+    void make_tabu(const Move& m) {
+        const auto until = res_.iterations + rng_.between(tenure_lo_, tenure_hi_);
+        auto set = [&](int i, int d) { tabu_until_[ux(i * inst_.horizon + d)] = until; };
+        if (m.kind == Move::kChange) {
+            set(m.i, m.day);
+            return;
+        }
+        if (m.kind == Move::kPair) {
+            set(m.i, m.day);
+            set(m.i, m.day2);
+            return;
+        }
+        for (int d = m.day; d < m.day + m.length; ++d) {
+            if (ev_.roster().get(m.i, d) != ev_.roster().get(m.j, d)) {
+                set(m.i, d);
+                set(m.j, d);
+            }
+        }
+    }
+
+    void adapt_penalties() {
+        for (int r = 0; r < kNumRules; ++r) {
+            const auto k = ux(r);
+            const double step = 1.0 + opt_.penalty_step;
+            lambda_[k] = ev_.violation()[k] > 0 ? lambda_[k] * step : lambda_[k] / step;
+            lambda_[k] =
+                std::clamp(lambda_[k], start_weight_[k] * opt_.penalty_floor, start_weight_[k] * opt_.penalty_ceiling);
+        }
+        refresh_weights();
+    }
+
+    void refresh_weights() {
+        for (int r = 0; r < kNumRules; ++r) weights_[ux(r)] = std::max<std::int64_t>(1, std::llround(lambda_[ux(r)]));
+    }
+
+    void restart() {
+        ev_ = Evaluator(inst_, have_best_ ? best_ : best_any_);
+        kick(ev_, rng_, opt_.base.kick_size > 0 ? opt_.base.kick_size : std::max(3, inst_.num_staff() / 10));
+        std::fill(tabu_until_.begin(), tabu_until_.end(), 0);
+        ++res_.restarts;
+    }
+
+    void record_best() {
+        best_ = ev_.roster();
+        best_cost_ = ev_.cost();
+        have_best_ = true;
+        res_.seconds_to_best = clock_.seconds();
+        res_.history.push_back({res_.seconds_to_best, res_.iterations, best_cost_});
+    }
+
+    TabuResult finish() {
+        res_.roster = have_best_ ? best_ : best_any_;
+        res_.breakdown = evaluate(inst_, res_.roster);
+        res_.seconds = clock_.seconds();
+        return res_;
+    }
+
+    const Instance& inst_;
+    const TabuOptions& opt_;
+    Rng rng_;
+    Clock clock_;
+    Evaluator ev_;
+    Replanner planner_;
+    std::vector<int> picked_;
+    std::vector<std::vector<int>> saved_;
+    std::vector<std::int64_t> tabu_until_;
+    int tenure_lo_ = 0;
+    int tenure_hi_ = 0;
+    std::array<double, kNumRules> start_weight_{};
+    std::array<double, kNumRules> lambda_{};
+    Weights weights_{};
+    std::vector<int> short_days_;
+    std::vector<std::pair<int, int>> short_;  // (day, shift) cells with fewer people than required
+    std::vector<std::pair<int, int>> over_;   // and with more
+    std::vector<int> focus_;
+    std::vector<int> bad_;  // employees who break a rule, while the roster is not legal
+
+    Roster best_;
+    std::int64_t best_cost_ = 0;
+    bool have_best_ = false;
+    Roster best_any_;
+    std::int64_t best_any_score_ = 0;
+    TabuResult res_;
+};
+
+}  // namespace
+
+TabuResult tabu_search(const Instance& inst, const Roster& start, const TabuOptions& opt) {
+    return Tabu(inst, start, opt).run();
+}
+
+}  // namespace roster
