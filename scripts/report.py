@@ -189,7 +189,7 @@ def cpsat_on_curve(data: dict) -> bool:
     return any(legal(r) for d in data.values() for runs in d["cpsat4"].values() for r in runs)
 
 
-def curve_table(data: dict) -> list[str]:
+def curve_table(data: dict, note: str = "") -> list[str]:
     if not data:
         return []
     times = sorted({t for d in data.values() for t in d["tabu"]})
@@ -216,7 +216,7 @@ def curve_table(data: dict) -> list[str]:
                 runs = data[i][method].get(t, [])
                 gaps = sorted(gap(r) for r in runs if legal(r))
                 if not runs:
-                    cells.append("not run")
+                    cells.append("no result")
                 elif not gaps:
                     cells.append("no legal roster")
                 elif len(runs) == 1:
@@ -227,7 +227,7 @@ def curve_table(data: dict) -> list[str]:
                     extra = f", {len(runs) - len(gaps)} illegal" if len(gaps) < len(runs) else ""
                     cells.append(f"{m} ({gaps[0]:.1f}-{gaps[-1]:.1f}%{extra})")
             out.append(f"| {num(i)} | {label} | " + " | ".join(cells) + " |")
-    return out + [""]
+    return out + ([""] + [note] if note else []) + [""]
 
 
 # The order of scripts/ablation.py, so the table reads the same when it is rebuilt from the sorted m4_runs.csv.
@@ -442,6 +442,7 @@ def main() -> None:
     ap.add_argument("--main-time", type=float, default=120.0)
     ap.add_argument("--ablation-instances", default="7-15")
     ap.add_argument("--source", default="", help="where the runs came from, for the header of m4.md")
+    ap.add_argument("--curve-note", default="", help="a sentence under the time-curve table")
     args = ap.parse_args()
 
     rows = [r for runs in args.runs for r in load(runs)]
@@ -475,7 +476,7 @@ def main() -> None:
         "",
     ]
     lines += main_tables(rows, args.main_time)
-    lines += curve_table(curve)
+    lines += curve_table(curve, args.curve_note)
     lines += ablation_table(summary, args.ablation_instances)
     (args.out / "m4.md").write_text("\n".join(lines).rstrip() + "\n")
     time_curve_svg(curve, args.out / "time_curve.svg")
