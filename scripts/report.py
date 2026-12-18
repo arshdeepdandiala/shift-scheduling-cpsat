@@ -12,6 +12,10 @@ Writes, into --out:
 The charts are plain SVG written with the standard library, like the vehicle routing repo's.
 
     python scripts/report.py --runs runs/ --out results/
+
+--runs takes several sources, so a later run can be added to the committed results:
+
+    python scripts/report.py --runs results/m4_runs.csv runs/ --out results/
 """
 
 from __future__ import annotations
@@ -431,14 +435,16 @@ def ablation_svg(summary: list, instances: str, out: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--runs", type=Path, required=True, help="directory of experiment CSVs, or an m4_runs.csv")
+    ap.add_argument(
+        "--runs", type=Path, nargs="+", required=True, help="directories of experiment CSVs, or an m4_runs.csv"
+    )
     ap.add_argument("--out", type=Path, default=ROOT / "results")
     ap.add_argument("--main-time", type=float, default=120.0)
     ap.add_argument("--ablation-instances", default="7-15")
     ap.add_argument("--source", default="", help="where the runs came from, for the header of m4.md")
     args = ap.parse_args()
 
-    rows = load(args.runs)
+    rows = [r for runs in args.runs for r in load(runs)]
     args.out.mkdir(parents=True, exist_ok=True)
     fields = ["experiment"] + [k for k in rows[0] if k != "experiment"]
     with (args.out / "m4_runs.csv").open("w", newline="") as f:

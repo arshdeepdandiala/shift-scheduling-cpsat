@@ -26,6 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--time", type=float, default=120.0, help="time limit in seconds")
     s.add_argument("--workers", type=int, default=4, help="CP-SAT search workers")
     s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--memory-mb", type=int, default=0, help="stop the search at this much memory (0: CP-SAT's default)")
     s.add_argument("--out", help="write the roster here in the benchmark's XML format")
     args = p.parse_args(argv)
 
@@ -40,7 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         from shiftsched.cpsat import solve_cpsat  # imported here so `check` works without loading OR-Tools
 
         inst = read_instance(args.instance)
-        res = solve_cpsat(inst, time_limit=args.time, workers=args.workers, seed=args.seed)
+        res = solve_cpsat(inst, time_limit=args.time, workers=args.workers, seed=args.seed, memory_mb=args.memory_mb)
         objective = "" if res.objective is None else res.objective
         bound = "" if res.bound is None else round(res.bound)
         print(
