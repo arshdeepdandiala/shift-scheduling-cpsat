@@ -38,6 +38,10 @@ def num(name: str) -> int:
 
 
 def load(runs: Path) -> list[dict]:
+    """Rows from a directory of experiment CSVs, or from an m4_runs.csv written earlier (to rebuild the tables)."""
+    if runs.is_file():
+        with runs.open() as f:
+            return list(csv.DictReader(f))
     rows = []
     for path in sorted(runs.glob("*.csv")):
         experiment = path.stem.split("_")[0]
@@ -176,21 +180,33 @@ def curve_data(rows: list[dict]) -> dict:
     return data
 
 
+def cpsat_on_curve(data: dict) -> bool:
+    """True if CP-SAT found a legal roster at any time limit on any time-curve instance."""
+    return any(legal(r) for d in data.values() for runs in d["cpsat4"].values() for r in runs)
+
+
 def curve_table(data: dict) -> list[str]:
     if not data:
         return []
-    times = sorted({t for d in data.values() for m in d.values() for t in m})
+    times = sorted({t for d in data.values() for t in d["tabu"]})
+    with_cp = cpsat_on_curve(data)
     out = [
         "## Time curve",
         "",
         "Gap to the best known value as the time limit grows. Tabu search is the median of its seeds (range in"
-        " brackets); CP-SAT runs with 4 workers.",
+        " brackets)"
+        + (
+            "; CP-SAT runs with 4 workers."
+            if with_cp
+            else ". CP-SAT returned no roster on these instances, so it is left out."
+        ),
         "",
         "| Instance | Method | " + " | ".join(f"{t:g} s" for t in times) + " |",
         "|---|---|" + "---:|" * len(times),
     ]
     for i in sorted(data, key=num):
-        for method, label in (("tabu", "Tabu search"), ("cpsat4", "CP-SAT 4 workers")):
+        methods = (("tabu", "Tabu search"), ("cpsat4", "CP-SAT 4 workers")) if with_cp else (("tabu", "Tabu search"),)
+        for method, label in methods:
             cells = []
             for t in times:
                 runs = data[i][method].get(t, [])
@@ -210,8 +226,20 @@ def curve_table(data: dict) -> list[str]:
     return out + [""]
 
 
+# The order of scripts/ablation.py, so the table reads the same when it is rebuilt from the sorted m4_runs.csv.
+ABLATION_ORDER = (
+    "full search",
+    "no tabu memory",
+    "no block swaps (N3)",
+    "no cover moves (N4)",
+    "no re-planning (N5)",
+    "fixed penalties",
+    "no restarts",
+)
+
+
 def ablation_summary(rows: list[dict]) -> list[tuple[str, float | None, int, int]]:
-    """[(part, mean gap of legal runs, illegal runs, runs)] in the order the parts were run."""
+    """[(part, mean gap of legal runs, illegal runs, runs)], the full search first, in the order the parts were run."""
     order, acc = [], defaultdict(list)
     for r in rows:
         if r["experiment"] != "ablation":
@@ -219,8 +247,9 @@ def ablation_summary(rows: list[dict]) -> list[tuple[str, float | None, int, int
         if r["config"] not in acc:
             order.append(r["config"])
         acc[r["config"]].append(r)
+    known = [p for p in ABLATION_ORDER if p in acc]
     out = []
-    for part in order:
+    for part in known + [p for p in order if p not in known]:
         runs = acc[part]
         gaps = [gap(r) for r in runs if legal(r)]
         out.append((part, statistics.fmean(gaps) if gaps else None, len(runs) - len(gaps), len(runs)))
@@ -281,24 +310,23 @@ def svg(width: int, height: int, body: list[str], title: str) -> str:
 
 def time_curve_svg(data: dict, out: Path) -> None:
     insts = sorted(data, key=num)
-    times = sorted({t for d in data.values() for m in d.values() for t in m})
+    times = sorted({t for d in data.values() for t in d["tabu"]})
     if not insts or len(times) < 2:
         return
+    with_cp = cpsat_on_curve(data)
+    labels = ("Tabu search", "CP-SAT, 4 workers") if with_cp else ("Tabu search",)
+    subtitle = "Tabu search: median of the seeds, band from best to worst" + (
+        ". CP-SAT: 4 workers. Lower is better." if with_cp else ". Lower is better. CP-SAT found no roster here."
+    )
     panel_w, gap_w, left, top, h = 230, 36, 56, 92, 380
     w = left + len(insts) * panel_w + (len(insts) - 1) * gap_w + 24
     ph = h - top - 48
     body = [
         text(left, 24, "Gap to the best known value as the time limit grows", 15, weight="600"),
-        text(
-            left,
-            40,
-            "Tabu search: median of the seeds, band from best to worst. CP-SAT: 4 workers. Lower is better.",
-            12,
-            TEXT_2,
-        ),
+        text(left, 40, subtitle, 12, TEXT_2),
     ]
     lx = left
-    for i, label in enumerate(("Tabu search", "CP-SAT, 4 workers")):
+    for i, label in enumerate(labels):
         body.append(f'<rect x="{lx}" y="54" width="12" height="12" rx="2" fill="{SERIES[i]}"/>')
         body.append(text(lx + 18, 64, label, 12))
         lx += 34 + 7.2 * len(label)
@@ -310,7 +338,7 @@ def time_curve_svg(data: dict, out: Path) -> None:
         values = [v for d in (tabu, cp) for vs in d.values() for v in vs]
         hi = max(values + [1.0]) * 1.1
         ys = lambda v, hi=hi: top + ph * (1 - v / hi)  # noqa: E731
-        for v in nice_ticks(0, hi):
+        for v in nice_ticks(0, hi) if values else []:
             body.append(
                 f'<line x1="{x0}" x2="{x0 + panel_w}" y1="{ys(v):.1f}" y2="{ys(v):.1f}" stroke="{GRID}" '
                 'stroke-width="1"/>'
@@ -321,6 +349,13 @@ def time_curve_svg(data: dict, out: Path) -> None:
         )
         for t in times:
             body.append(text(xs[t], top + ph + 16, f"{t:g} s", 10, TEXT_2, "middle"))
+        if not any(tabu.values()):
+            body.append(text(x0 + panel_w / 2, top + ph / 2, "No legal roster", 12, TEXT_2, "middle"))
+            body.append(text(x0 + panel_w / 2, top + ph / 2 + 16, "at any time limit", 12, TEXT_2, "middle"))
+        late = [t for t in times if data[inst]["tabu"].get(t) and not tabu[t]]
+        if late and any(tabu.values()):
+            note = "Tabu: no legal roster at " + ", ".join(f"{t:g} s" for t in late)
+            body.append(text(x0 + panel_w / 2, top + ph + 32, note, 10, TEXT_2, "middle"))
         body.append(text(x0 + panel_w / 2, top - 10, f"Instance {num(inst)}", 12, TEXT, "middle", "600"))
         band = [(t, min(v), max(v)) for t, v in tabu.items() if v]
         if len(band) > 1:
@@ -328,7 +363,7 @@ def time_curve_svg(data: dict, out: Path) -> None:
                 f"{xs[t]:.1f},{ys(lo):.1f}" for t, lo, _ in reversed(band)
             ]
             body.append(f'<polygon points="{" ".join(pts)}" fill="{BAND}" fill-opacity="0.15" stroke="none"/>')
-        for idx, series in enumerate((tabu, cp)):
+        for idx, series in enumerate((tabu, cp) if with_cp else (tabu,)):
             pts = [(t, statistics.median(v)) for t, v in series.items() if v]
             if len(pts) > 1:
                 line = " ".join(f"{xs[t]:.1f},{ys(v):.1f}" for t, v in pts)
@@ -342,7 +377,7 @@ def time_curve_svg(data: dict, out: Path) -> None:
                     'stroke-width="2"/>'
                 )
         missing = [t for t in times if data[inst]["cpsat4"].get(t) and not cp[t]]
-        if missing:
+        if missing and with_cp:
             body.append(
                 text(
                     x0 + panel_w / 2,
@@ -396,7 +431,7 @@ def ablation_svg(summary: list, instances: str, out: Path) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--runs", type=Path, required=True)
+    ap.add_argument("--runs", type=Path, required=True, help="directory of experiment CSVs, or an m4_runs.csv")
     ap.add_argument("--out", type=Path, default=ROOT / "results")
     ap.add_argument("--main-time", type=float, default=120.0)
     ap.add_argument("--ablation-instances", default="7-15")

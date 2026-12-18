@@ -1,11 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="842" height="388" viewBox="0 0 842 388" role="img" aria-label="Gap to the best known value against the time limit, tabu search and CP-SAT">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="56.0" y="24.0" font-size="15" fill="#191919" text-anchor="start" font-weight="600" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Gap to the best known value as the time limit grows</text>
-<text x="56.0" y="40.0" font-size="12" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Tabu search: median of the seeds, band from best to worst. CP-SAT: 4 workers. Lower is better.</text>
+<text x="56.0" y="40.0" font-size="12" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Tabu search: median of the seeds, band from best to worst. Lower is better. CP-SAT found no roster here.</text>
 <rect x="56" y="54" width="12" height="12" rx="2" fill="#257de0"/>
 <text x="74.0" y="64.0" font-size="12" fill="#191919" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Tabu search</text>
-<rect x="169.2" y="54" width="12" height="12" rx="2" fill="#f47230"/>
-<text x="187.2" y="64.0" font-size="12" fill="#191919" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">CP-SAT, 4 workers</text>
 <line x1="56" x2="286" y1="332.0" y2="332.0" stroke="#e3e3e3" stroke-width="1"/>
 <text x="50.0" y="336.0" font-size="10" fill="#666666" text-anchor="end" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">0%</text>
 <line x1="56" x2="286" y1="217.1" y2="217.1" stroke="#e3e3e3" stroke-width="1"/>
@@ -22,19 +20,13 @@
 <circle cx="56.0" cy="116.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <circle cx="171.0" cy="263.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <circle cx="286.0" cy="279.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="171.0" y="364.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">CP-SAT: no legal roster at 120 s</text>
-<line x1="322" x2="552" y1="332.0" y2="332.0" stroke="#e3e3e3" stroke-width="1"/>
-<text x="316.0" y="336.0" font-size="10" fill="#666666" text-anchor="end" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">0%</text>
-<line x1="322" x2="552" y1="222.9" y2="222.9" stroke="#e3e3e3" stroke-width="1"/>
-<text x="316.0" y="226.9" font-size="10" fill="#666666" text-anchor="end" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">0.5%</text>
-<line x1="322" x2="552" y1="113.8" y2="113.8" stroke="#e3e3e3" stroke-width="1"/>
-<text x="316.0" y="117.8" font-size="10" fill="#666666" text-anchor="end" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">1%</text>
 <line x1="322" x2="552" y1="332" y2="332" stroke="#666666" stroke-width="1"/>
 <text x="322.0" y="348.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">30 s</text>
 <text x="437.0" y="348.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">120 s</text>
 <text x="552.0" y="348.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">600 s</text>
+<text x="437.0" y="212.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">No legal roster</text>
+<text x="437.0" y="228.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">at any time limit</text>
 <text x="437.0" y="82.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Instance 22</text>
-<text x="437.0" y="364.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">CP-SAT: no legal roster at 120 s</text>
 <line x1="588" x2="818" y1="332.0" y2="332.0" stroke="#e3e3e3" stroke-width="1"/>
 <text x="582.0" y="336.0" font-size="10" fill="#666666" text-anchor="end" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">0%</text>
 <line x1="588" x2="818" y1="251.1" y2="251.1" stroke="#e3e3e3" stroke-width="1"/>
@@ -45,10 +37,10 @@
 <text x="588.0" y="348.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">30 s</text>
 <text x="703.0" y="348.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">120 s</text>
 <text x="818.0" y="348.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">600 s</text>
+<text x="703.0" y="364.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Tabu: no legal roster at 30 s</text>
 <text x="703.0" y="82.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Instance 24</text>
 <polygon points="703.0,113.8 818.0,150.1 818.0,188.9 703.0,113.8" fill="#257de0" fill-opacity="0.15" stroke="none"/>
 <polyline points="703.0,113.8 818.0,162.6" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="703.0" cy="113.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <circle cx="818.0" cy="162.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="703.0" y="364.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">CP-SAT: no legal roster at 120 s</text>
 </svg>

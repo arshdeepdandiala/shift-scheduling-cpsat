@@ -34,3 +34,9 @@ def test_median_and_best_put_illegal_runs_last():
 def test_gap_is_against_the_best_known_value():
     assert report.gap(run(607)) == 0.0
     assert round(report.gap(run(667)), 1) == 9.9
+
+
+def test_ablation_keeps_the_full_search_first_when_rows_come_sorted():
+    rows = [dict(run(650), experiment="ablation", config=c) for c in ("fixed penalties", "no restarts", "full search")]
+    rows.append(dict(run(700), experiment="main", config="tabu"))
+    assert [part for part, *_ in report.ablation_summary(rows)] == ["full search", "fixed penalties", "no restarts"]

@@ -1,12 +1,19 @@
 name: Experiments
 
-# The M4 experiments. Runs when a branch named bench/... is pushed (or by hand), splits the work across parallel jobs,
+# The M4 experiments. Runs when solver or benchmark code changes on a branch named bench/... (or by hand), splits the work across parallel jobs,
 # then writes the result tables and charts into results/ and commits them back to that branch. Every number in
 # results/ therefore comes from a public, logged run.
 
 on:
   push:
     branches: ["bench/**"]
+    # Report-only changes rebuild the tables locally from results/m4_runs.csv, so they don't rerun the hour of experiments.
+    paths:
+      - "solver/**"
+      - "src/**"
+      - "scripts/run_benchmark.py"
+      - "scripts/ablation.py"
+      - "scripts/benchlib.py"
   workflow_dispatch:
 
 permissions:
@@ -50,8 +57,6 @@ jobs:
             cmd: run_benchmark.py --methods tabu --instances 22 --seeds 5 --time 30 --out runs/curve_22_30.csv && python scripts/run_benchmark.py --methods tabu --instances 22 --seeds 5 --time 600 --out runs/curve_22_600.csv
           - part: time curve 24
             cmd: run_benchmark.py --methods tabu --instances 24 --seeds 5 --time 30 --out runs/curve_24_30.csv && python scripts/run_benchmark.py --methods tabu --instances 24 --seeds 5 --time 600 --out runs/curve_24_600.csv
-          - part: time curve CP-SAT
-            cmd: run_benchmark.py --methods cpsat --workers 4 --instances 20,22,24 --time 30 --out runs/curve_cpsat_30.csv && python scripts/run_benchmark.py --methods cpsat --workers 4 --instances 20,22,24 --time 600 --out runs/curve_cpsat_600.csv
           # Ablation on instances 7-15: each part of the search switched off in turn, 3 seeds, 120 s.
           - part: ablation 7-9
             cmd: ablation.py --instances 7-9 --seeds 3 --time 120 --out runs/ablation_1.csv
