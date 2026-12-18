@@ -157,7 +157,7 @@ reported roster is scored again by the Python checker.
 | N1 change | One employee, one day: to another shift, to off, or from off | Fixes cover and requests one cell at a time |
 | N2 swap | Two employees exchange their assignments on one day | Fixes requests and rule breaks without touching cover |
 | N3 block swap | Two employees exchange assignments over $k$ consecutive days, $k \in \{2,\dots,7\}$ | Moves whole runs; single-cell moves cannot repair run-length rules without passing through worse rosters |
-| N4 pair | One employee's shift moves to another day within a week (aimed at a short or over-full shift) | Changes cover while keeping the employee's minutes and shift counts, which N1 alone breaks |
+| N4 pair | One employee's shift moves to another day within a week (aimed at a short or over-full shift; a short shift is offered only to staff allowed to work that shift type) | Changes cover while keeping the employee's minutes and shift counts, which N1 alone breaks |
 | N5 ruin and recreate | Clear one to three employees' rows, then re-plan each whole row by dynamic programming with the others fixed | Large moves the single-cell moves cannot reach; see below |
 
 N1, N2 and N3 are cover-neutral or cover-breaking in a way that fights the minutes rule: an employee whose minutes

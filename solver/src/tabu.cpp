@@ -149,6 +149,7 @@ private:
             const int i = (i0 + k) % n;
             const int now = ev_.roster().get(i, d);
             if (fill ? now == t : now != t) continue;
+            if (fill && inst_.staff[ux(i)].max_shifts[ux(t)] == 0) continue;  // never allowed this shift type
             if (fill && now != kOff) return Move::change(i, d, t);  // a change of shift type keeps the day worked
             // Another day nearby to balance it: a day worked (to give up) when filling, a day off when emptying.
             const int other = nearby_day(i, d, /*working=*/fill);
