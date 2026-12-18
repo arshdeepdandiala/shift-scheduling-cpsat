@@ -1,0 +1,532 @@
+experiment,instance,method,config,seed,time_limit,workers,objective,legal,rule_breaks,gap_pct,bound,status,seconds,scores_match
+ablation,Instance7,tabu,fixed penalties,1,120.0,1,1282,1,0,21.4,,done,120.000,1
+ablation,Instance7,tabu,fixed penalties,2,120.0,1,1174,1,0,11.17,,done,120.000,1
+ablation,Instance7,tabu,fixed penalties,3,120.0,1,1181,1,0,11.84,,done,120.000,1
+ablation,Instance7,tabu,full search,1,120.0,1,1093,1,0,3.5,,done,120.000,1
+ablation,Instance7,tabu,full search,2,120.0,1,1104,1,0,4.55,,done,120.000,1
+ablation,Instance7,tabu,full search,3,120.0,1,1093,1,0,3.5,,done,120.001,1
+ablation,Instance7,tabu,no block swaps (N3),1,120.0,1,1094,1,0,3.6,,done,120.001,1
+ablation,Instance7,tabu,no block swaps (N3),2,120.0,1,1095,1,0,3.69,,done,120.000,1
+ablation,Instance7,tabu,no block swaps (N3),3,120.0,1,1088,1,0,3.03,,done,120.000,1
+ablation,Instance7,tabu,no cover moves (N4),1,120.0,1,1334,1,0,26.33,,done,120.000,1
+ablation,Instance7,tabu,no cover moves (N4),2,120.0,1,1222,1,0,15.72,,done,120.000,1
+ablation,Instance7,tabu,no cover moves (N4),3,120.0,1,1236,1,0,17.05,,done,120.000,1
+ablation,Instance7,tabu,no re-planning (N5),1,120.0,1,1102,1,0,4.36,,done,120.000,1
+ablation,Instance7,tabu,no re-planning (N5),2,120.0,1,1104,1,0,4.55,,done,120.000,1
+ablation,Instance7,tabu,no re-planning (N5),3,120.0,1,1193,1,0,12.97,,done,120.000,1
+ablation,Instance7,tabu,no restarts,1,120.0,1,1088,1,0,3.03,,done,120.000,1
+ablation,Instance7,tabu,no restarts,2,120.0,1,1095,1,0,3.69,,done,120.001,1
+ablation,Instance7,tabu,no restarts,3,120.0,1,1096,1,0,3.79,,done,120.000,1
+ablation,Instance7,tabu,no tabu memory,1,120.0,1,1078,1,0,2.08,,done,120.000,1
+ablation,Instance7,tabu,no tabu memory,2,120.0,1,1089,1,0,3.12,,done,120.000,1
+ablation,Instance7,tabu,no tabu memory,3,120.0,1,1073,1,0,1.61,,done,120.000,1
+ablation,Instance8,tabu,fixed penalties,1,120.0,1,2270,1,0,74.62,,done,120.000,1
+ablation,Instance8,tabu,fixed penalties,2,120.0,1,2351,1,0,80.85,,done,120.000,1
+ablation,Instance8,tabu,fixed penalties,3,120.0,1,2273,1,0,74.85,,done,120.000,1
+ablation,Instance8,tabu,full search,1,120.0,1,2285,1,0,75.77,,done,120.000,1
+ablation,Instance8,tabu,full search,2,120.0,1,2195,1,0,68.85,,done,120.001,1
+ablation,Instance8,tabu,full search,3,120.0,1,2192,1,0,68.62,,done,120.000,1
+ablation,Instance8,tabu,no block swaps (N3),1,120.0,1,2087,1,0,60.54,,done,120.000,1
+ablation,Instance8,tabu,no block swaps (N3),2,120.0,1,2170,1,0,66.92,,done,120.000,1
+ablation,Instance8,tabu,no block swaps (N3),3,120.0,1,2106,1,0,62.0,,done,120.000,1
+ablation,Instance8,tabu,no cover moves (N4),1,120.0,1,3119,1,0,139.92,,done,120.001,1
+ablation,Instance8,tabu,no cover moves (N4),2,120.0,1,3125,1,0,140.38,,done,120.000,1
+ablation,Instance8,tabu,no cover moves (N4),3,120.0,1,3016,1,0,132.0,,done,120.001,1
+ablation,Instance8,tabu,no re-planning (N5),1,120.0,1,2496,1,0,92.0,,done,120.000,1
+ablation,Instance8,tabu,no re-planning (N5),2,120.0,1,2201,1,0,69.31,,done,120.000,1
+ablation,Instance8,tabu,no re-planning (N5),3,120.0,1,2311,1,0,77.77,,done,120.000,1
+ablation,Instance8,tabu,no restarts,1,120.0,1,2192,1,0,68.62,,done,120.000,1
+ablation,Instance8,tabu,no restarts,2,120.0,1,2197,1,0,69.0,,done,120.000,1
+ablation,Instance8,tabu,no restarts,3,120.0,1,2098,1,0,61.38,,done,120.000,1
+ablation,Instance8,tabu,no tabu memory,1,120.0,1,1774,1,0,36.46,,done,120.001,1
+ablation,Instance8,tabu,no tabu memory,2,120.0,1,1809,1,0,39.15,,done,120.000,1
+ablation,Instance8,tabu,no tabu memory,3,120.0,1,1913,1,0,47.15,,done,120.000,1
+ablation,Instance9,tabu,fixed penalties,1,120.0,1,563,1,0,28.25,,done,120.000,1
+ablation,Instance9,tabu,fixed penalties,2,120.0,1,568,1,0,29.38,,done,120.002,1
+ablation,Instance9,tabu,fixed penalties,3,120.0,1,570,1,0,29.84,,done,120.000,1
+ablation,Instance9,tabu,full search,1,120.0,1,515,1,0,17.31,,done,120.000,1
+ablation,Instance9,tabu,full search,2,120.0,1,494,1,0,12.53,,done,120.000,1
+ablation,Instance9,tabu,full search,3,120.0,1,515,1,0,17.31,,done,120.000,1
+ablation,Instance9,tabu,no block swaps (N3),1,120.0,1,503,1,0,14.58,,done,120.000,1
+ablation,Instance9,tabu,no block swaps (N3),2,120.0,1,495,1,0,12.76,,done,120.000,1
+ablation,Instance9,tabu,no block swaps (N3),3,120.0,1,510,1,0,16.17,,done,120.000,1
+ablation,Instance9,tabu,no cover moves (N4),1,120.0,1,995,1,0,126.65,,done,120.002,1
+ablation,Instance9,tabu,no cover moves (N4),2,120.0,1,1004,1,0,128.7,,done,120.003,1
+ablation,Instance9,tabu,no cover moves (N4),3,120.0,1,810,1,0,84.51,,done,120.000,1
+ablation,Instance9,tabu,no re-planning (N5),1,120.0,1,513,1,0,16.86,,done,120.000,1
+ablation,Instance9,tabu,no re-planning (N5),2,120.0,1,530,1,0,20.73,,done,120.000,1
+ablation,Instance9,tabu,no re-planning (N5),3,120.0,1,513,1,0,16.86,,done,120.000,1
+ablation,Instance9,tabu,no restarts,1,120.0,1,516,1,0,17.54,,done,120.000,1
+ablation,Instance9,tabu,no restarts,2,120.0,1,526,1,0,19.82,,done,120.000,1
+ablation,Instance9,tabu,no restarts,3,120.0,1,519,1,0,18.22,,done,120.000,1
+ablation,Instance9,tabu,no tabu memory,1,120.0,1,465,1,0,5.92,,done,120.000,1
+ablation,Instance9,tabu,no tabu memory,2,120.0,1,482,1,0,9.79,,done,120.000,1
+ablation,Instance9,tabu,no tabu memory,3,120.0,1,482,1,0,9.79,,done,120.001,1
+ablation,Instance10,tabu,fixed penalties,1,120.0,1,4770,1,0,3.0,,done,120.001,1
+ablation,Instance10,tabu,fixed penalties,2,120.0,1,4776,1,0,3.13,,done,120.003,1
+ablation,Instance10,tabu,fixed penalties,3,120.0,1,4771,1,0,3.02,,done,120.003,1
+ablation,Instance10,tabu,full search,1,120.0,1,4692,1,0,1.32,,done,120.002,1
+ablation,Instance10,tabu,full search,2,120.0,1,4692,1,0,1.32,,done,120.001,1
+ablation,Instance10,tabu,full search,3,120.0,1,4676,1,0,0.97,,done,120.001,1
+ablation,Instance10,tabu,no block swaps (N3),1,120.0,1,4698,1,0,1.45,,done,120.002,1
+ablation,Instance10,tabu,no block swaps (N3),2,120.0,1,4676,1,0,0.97,,done,120.001,1
+ablation,Instance10,tabu,no block swaps (N3),3,120.0,1,4682,1,0,1.1,,done,120.001,1
+ablation,Instance10,tabu,no cover moves (N4),1,120.0,1,4757,1,0,2.72,,done,120.001,1
+ablation,Instance10,tabu,no cover moves (N4),2,120.0,1,4716,1,0,1.84,,done,120.003,1
+ablation,Instance10,tabu,no cover moves (N4),3,120.0,1,4718,1,0,1.88,,done,120.001,1
+ablation,Instance10,tabu,no re-planning (N5),1,120.0,1,4795,1,0,3.54,,done,120.001,1
+ablation,Instance10,tabu,no re-planning (N5),2,120.0,1,4695,1,0,1.38,,done,120.001,1
+ablation,Instance10,tabu,no re-planning (N5),3,120.0,1,4697,1,0,1.43,,done,120.001,1
+ablation,Instance10,tabu,no restarts,1,120.0,1,4691,1,0,1.3,,done,120.001,1
+ablation,Instance10,tabu,no restarts,2,120.0,1,4673,1,0,0.91,,done,120.001,1
+ablation,Instance10,tabu,no restarts,3,120.0,1,4691,1,0,1.3,,done,120.001,1
+ablation,Instance10,tabu,no tabu memory,1,120.0,1,4677,1,0,0.99,,done,120.001,1
+ablation,Instance10,tabu,no tabu memory,2,120.0,1,4681,1,0,1.08,,done,120.001,1
+ablation,Instance10,tabu,no tabu memory,3,120.0,1,4670,1,0,0.84,,done,120.001,1
+ablation,Instance11,tabu,fixed penalties,1,120.0,1,3465,1,0,0.64,,done,120.001,1
+ablation,Instance11,tabu,fixed penalties,2,120.0,1,3460,1,0,0.49,,done,120.001,1
+ablation,Instance11,tabu,fixed penalties,3,120.0,1,3456,1,0,0.38,,done,120.002,1
+ablation,Instance11,tabu,full search,1,120.0,1,3471,1,0,0.81,,done,120.001,1
+ablation,Instance11,tabu,full search,2,120.0,1,3470,1,0,0.78,,done,120.001,1
+ablation,Instance11,tabu,full search,3,120.0,1,3463,1,0,0.58,,done,120.002,1
+ablation,Instance11,tabu,no block swaps (N3),1,120.0,1,3468,1,0,0.73,,done,120.001,1
+ablation,Instance11,tabu,no block swaps (N3),2,120.0,1,3475,1,0,0.93,,done,120.001,1
+ablation,Instance11,tabu,no block swaps (N3),3,120.0,1,3474,1,0,0.9,,done,120.001,1
+ablation,Instance11,tabu,no cover moves (N4),1,120.0,1,3491,1,0,1.39,,done,120.001,1
+ablation,Instance11,tabu,no cover moves (N4),2,120.0,1,3503,1,0,1.74,,done,120.001,1
+ablation,Instance11,tabu,no cover moves (N4),3,120.0,1,3496,1,0,1.54,,done,120.001,1
+ablation,Instance11,tabu,no re-planning (N5),1,120.0,1,3506,1,0,1.83,,done,120.001,1
+ablation,Instance11,tabu,no re-planning (N5),2,120.0,1,3523,1,0,2.32,,done,120.001,1
+ablation,Instance11,tabu,no re-planning (N5),3,120.0,1,3500,1,0,1.66,,done,120.001,1
+ablation,Instance11,tabu,no restarts,1,120.0,1,3477,1,0,0.99,,done,120.001,1
+ablation,Instance11,tabu,no restarts,2,120.0,1,3473,1,0,0.87,,done,120.001,1
+ablation,Instance11,tabu,no restarts,3,120.0,1,3480,1,0,1.07,,done,120.001,1
+ablation,Instance11,tabu,no tabu memory,1,120.0,1,3473,1,0,0.87,,done,120.001,1
+ablation,Instance11,tabu,no tabu memory,2,120.0,1,3472,1,0,0.84,,done,120.001,1
+ablation,Instance11,tabu,no tabu memory,3,120.0,1,3468,1,0,0.73,,done,120.001,1
+ablation,Instance12,tabu,fixed penalties,1,120.0,1,5217,1,0,29.13,,done,120.001,1
+ablation,Instance12,tabu,fixed penalties,2,120.0,1,4934,1,0,22.13,,done,120.001,1
+ablation,Instance12,tabu,fixed penalties,3,120.0,1,4911,1,0,21.56,,done,120.001,1
+ablation,Instance12,tabu,full search,1,120.0,1,4394,1,0,8.76,,done,120.001,1
+ablation,Instance12,tabu,full search,2,120.0,1,4577,1,0,13.29,,done,120.001,1
+ablation,Instance12,tabu,full search,3,120.0,1,4384,1,0,8.51,,done,120.001,1
+ablation,Instance12,tabu,no block swaps (N3),1,120.0,1,4346,1,0,7.57,,done,120.001,1
+ablation,Instance12,tabu,no block swaps (N3),2,120.0,1,4486,1,0,11.04,,done,120.003,1
+ablation,Instance12,tabu,no block swaps (N3),3,120.0,1,4478,1,0,10.84,,done,120.001,1
+ablation,Instance12,tabu,no cover moves (N4),1,120.0,1,4922,1,0,21.83,,done,120.005,1
+ablation,Instance12,tabu,no cover moves (N4),2,120.0,1,4646,1,0,15.0,,done,120.001,1
+ablation,Instance12,tabu,no cover moves (N4),3,120.0,1,4958,1,0,22.72,,done,120.002,1
+ablation,Instance12,tabu,no re-planning (N5),1,120.0,1,4589,1,0,13.59,,done,120.001,1
+ablation,Instance12,tabu,no re-planning (N5),2,120.0,1,4682,1,0,15.89,,done,120.001,1
+ablation,Instance12,tabu,no re-planning (N5),3,120.0,1,4877,1,0,20.72,,done,120.001,1
+ablation,Instance12,tabu,no restarts,1,120.0,1,4155,1,0,2.85,,done,120.002,1
+ablation,Instance12,tabu,no restarts,2,120.0,1,4166,1,0,3.12,,done,120.001,1
+ablation,Instance12,tabu,no restarts,3,120.0,1,4147,1,0,2.65,,done,120.001,1
+ablation,Instance12,tabu,no tabu memory,1,120.0,1,4373,1,0,8.24,,done,120.003,1
+ablation,Instance12,tabu,no tabu memory,2,120.0,1,4264,1,0,5.54,,done,120.001,1
+ablation,Instance12,tabu,no tabu memory,3,120.0,1,4378,1,0,8.37,,done,120.001,1
+ablation,Instance13,tabu,fixed penalties,1,120.0,1,4547,1,0,237.31,,done,120.012,1
+ablation,Instance13,tabu,fixed penalties,2,120.0,1,4582,1,0,239.91,,done,120.003,1
+ablation,Instance13,tabu,fixed penalties,3,120.0,1,4297,1,0,218.77,,done,120.007,1
+ablation,Instance13,tabu,full search,1,120.0,1,4476,1,0,232.05,,done,120.007,1
+ablation,Instance13,tabu,full search,2,120.0,1,4132,1,0,206.53,,done,120.003,1
+ablation,Instance13,tabu,full search,3,120.0,1,4413,1,0,227.37,,done,120.003,1
+ablation,Instance13,tabu,no block swaps (N3),1,120.0,1,4124,1,0,205.93,,done,120.003,1
+ablation,Instance13,tabu,no block swaps (N3),2,120.0,1,4091,1,0,203.49,,done,120.003,1
+ablation,Instance13,tabu,no block swaps (N3),3,120.0,1,4086,1,0,203.12,,done,120.017,1
+ablation,Instance13,tabu,no cover moves (N4),1,120.0,1,7253,1,0,438.06,,done,120.003,1
+ablation,Instance13,tabu,no cover moves (N4),2,120.0,1,7498,1,0,456.23,,done,120.003,1
+ablation,Instance13,tabu,no cover moves (N4),3,120.0,1,7000,1,0,419.29,,done,120.003,1
+ablation,Instance13,tabu,no re-planning (N5),1,120.0,1,4268,1,0,216.62,,done,120.002,1
+ablation,Instance13,tabu,no re-planning (N5),2,120.0,1,4397,1,0,226.19,,done,120.002,1
+ablation,Instance13,tabu,no re-planning (N5),3,120.0,1,4317,1,0,220.25,,done,120.002,1
+ablation,Instance13,tabu,no restarts,1,120.0,1,3978,1,0,195.1,,done,120.025,1
+ablation,Instance13,tabu,no restarts,2,120.0,1,3947,1,0,192.8,,done,120.023,1
+ablation,Instance13,tabu,no restarts,3,120.0,1,3986,1,0,195.7,,done,120.006,1
+ablation,Instance13,tabu,no tabu memory,1,120.0,1,3490,1,0,158.9,,done,120.003,1
+ablation,Instance13,tabu,no tabu memory,2,120.0,1,3544,1,0,162.91,,done,120.059,1
+ablation,Instance13,tabu,no tabu memory,3,120.0,1,3708,1,0,175.07,,done,120.003,1
+ablation,Instance14,tabu,fixed penalties,1,120.0,1,1562,1,0,22.22,,done,120.001,1
+ablation,Instance14,tabu,fixed penalties,2,120.0,1,1480,1,0,15.81,,done,120.001,1
+ablation,Instance14,tabu,fixed penalties,3,120.0,1,1589,1,0,24.33,,done,120.001,1
+ablation,Instance14,tabu,full search,1,120.0,1,1417,1,0,10.88,,done,120.010,1
+ablation,Instance14,tabu,full search,2,120.0,1,1420,1,0,11.11,,done,120.003,1
+ablation,Instance14,tabu,full search,3,120.0,1,1527,1,0,19.48,,done,120.006,1
+ablation,Instance14,tabu,no block swaps (N3),1,120.0,1,1526,1,0,19.41,,done,120.001,1
+ablation,Instance14,tabu,no block swaps (N3),2,120.0,1,1539,1,0,20.42,,done,120.006,1
+ablation,Instance14,tabu,no block swaps (N3),3,120.0,1,1397,1,0,9.31,,done,120.004,1
+ablation,Instance14,tabu,no cover moves (N4),1,120.0,1,1599,1,0,25.12,,done,120.008,1
+ablation,Instance14,tabu,no cover moves (N4),2,120.0,1,1541,1,0,20.58,,done,120.010,1
+ablation,Instance14,tabu,no cover moves (N4),3,120.0,1,1703,1,0,33.26,,done,120.006,1
+ablation,Instance14,tabu,no re-planning (N5),1,120.0,1,1420,1,0,11.11,,done,120.001,1
+ablation,Instance14,tabu,no re-planning (N5),2,120.0,1,1451,1,0,13.54,,done,120.000,1
+ablation,Instance14,tabu,no re-planning (N5),3,120.0,1,1527,1,0,19.48,,done,120.000,1
+ablation,Instance14,tabu,no restarts,1,120.0,1,1529,1,0,19.64,,done,120.010,1
+ablation,Instance14,tabu,no restarts,2,120.0,1,1433,1,0,12.13,,done,120.001,1
+ablation,Instance14,tabu,no restarts,3,120.0,1,1436,1,0,12.36,,done,120.005,1
+ablation,Instance14,tabu,no tabu memory,1,120.0,1,1412,1,0,10.49,,done,120.001,1
+ablation,Instance14,tabu,no tabu memory,2,120.0,1,1525,1,0,19.33,,done,120.003,1
+ablation,Instance14,tabu,no tabu memory,3,120.0,1,1422,1,0,11.27,,done,120.003,1
+ablation,Instance15,tabu,fixed penalties,1,120.0,1,6251,1,0,63.3,,done,120.001,1
+ablation,Instance15,tabu,fixed penalties,2,120.0,1,6378,1,0,66.61,,done,120.013,1
+ablation,Instance15,tabu,fixed penalties,3,120.0,1,6177,1,0,61.36,,done,120.001,1
+ablation,Instance15,tabu,full search,1,120.0,1,5780,1,0,50.99,,done,120.001,1
+ablation,Instance15,tabu,full search,2,120.0,1,5784,1,0,51.1,,done,120.001,1
+ablation,Instance15,tabu,full search,3,120.0,1,5981,1,0,56.24,,done,120.020,1
+ablation,Instance15,tabu,no block swaps (N3),1,120.0,1,5859,1,0,53.06,,done,120.007,1
+ablation,Instance15,tabu,no block swaps (N3),2,120.0,1,5999,1,0,56.71,,done,120.001,1
+ablation,Instance15,tabu,no block swaps (N3),3,120.0,1,5690,1,0,48.64,,done,120.001,1
+ablation,Instance15,tabu,no cover moves (N4),1,120.0,1,7196,1,0,87.98,,done,120.001,1
+ablation,Instance15,tabu,no cover moves (N4),2,120.0,1,7388,1,0,93.0,,done,120.001,1
+ablation,Instance15,tabu,no cover moves (N4),3,120.0,1,7504,1,0,96.03,,done,120.003,1
+ablation,Instance15,tabu,no re-planning (N5),1,120.0,1,5999,1,0,56.71,,done,120.001,1
+ablation,Instance15,tabu,no re-planning (N5),2,120.0,1,6066,1,0,58.46,,done,120.001,1
+ablation,Instance15,tabu,no re-planning (N5),3,120.0,1,5899,1,0,54.1,,done,120.001,1
+ablation,Instance15,tabu,no restarts,1,120.0,1,5879,1,0,53.58,,done,120.010,1
+ablation,Instance15,tabu,no restarts,2,120.0,1,5724,1,0,49.53,,done,120.001,1
+ablation,Instance15,tabu,no restarts,3,120.0,1,5793,1,0,51.33,,done,120.001,1
+ablation,Instance15,tabu,no tabu memory,1,120.0,1,5562,1,0,45.3,,done,120.001,1
+ablation,Instance15,tabu,no tabu memory,2,120.0,1,5563,1,0,45.32,,done,120.001,1
+ablation,Instance15,tabu,no tabu memory,3,120.0,1,5476,1,0,43.05,,done,120.001,1
+cpsat1,Instance1,cpsat,default,0,120.0,1,607,1,0,0.0,607,optimal,0.270,1
+cpsat1,Instance2,cpsat,default,0,120.0,1,828,1,0,0.0,208,feasible,120.014,1
+cpsat1,Instance3,cpsat,default,0,120.0,1,1133,1,0,13.19,301,feasible,120.028,1
+cpsat1,Instance4,cpsat,default,0,120.0,1,2025,1,0,18.01,200,feasible,120.021,1
+cpsat1,Instance5,cpsat,default,0,120.0,1,2061,1,0,80.31,4,feasible,120.033,1
+cpsat1,Instance6,cpsat,default,0,120.0,1,3781,1,0,93.9,203,feasible,120.044,1
+cpsat1,Instance7,cpsat,default,0,120.0,1,2444,1,0,131.44,29,feasible,120.049,1
+cpsat1,Instance8,cpsat,default,0,120.0,1,,0,,,,unknown,120.105,
+cpsat1,Instance9,cpsat,default,0,120.0,1,2536,1,0,477.68,437,feasible,120.103,1
+cpsat1,Instance10,cpsat,default,0,120.0,1,,0,,,,unknown,120.164,
+cpsat1,Instance11,cpsat,default,0,120.0,1,,0,,,,unknown,120.222,
+cpsat1,Instance12,cpsat,default,0,120.0,1,,0,,,,unknown,120.589,
+cpsat1,Instance13,cpsat,default,0,120.0,1,,0,,,,unknown,122.885,
+cpsat1,Instance14,cpsat,default,0,120.0,1,,0,,,,unknown,120.143,
+cpsat1,Instance15,cpsat,default,0,120.0,1,,0,,,,unknown,120.392,
+cpsat1,Instance16,cpsat,default,0,120.0,1,,0,,,,unknown,120.092,
+cpsat1,Instance17,cpsat,default,0,120.0,1,,0,,,,unknown,120.194,
+cpsat1,Instance18,cpsat,default,0,120.0,1,,0,,,,unknown,120.216,
+cpsat1,Instance19,cpsat,default,0,120.0,1,,0,,,,unknown,120.485,
+cpsat1,Instance20,cpsat,default,0,120.0,1,,0,,,,unknown,121.537,
+cpsat1,Instance21,cpsat,default,0,120.0,1,,0,,,,unknown,124.748,
+cpsat1,Instance22,cpsat,default,0,120.0,1,,0,,,,unknown,126.742,
+cpsat1,Instance23,cpsat,default,0,120.0,1,,0,,,,unknown,142.476,
+cpsat1,Instance24,cpsat,default,0,120.0,1,,0,,,,unknown,256.481,
+cpsat4,Instance1,cpsat,default,0,120.0,4,607,1,0,0.0,607,optimal,0.099,1
+cpsat4,Instance2,cpsat,default,0,120.0,4,828,1,0,0.0,400,feasible,120.019,1
+cpsat4,Instance3,cpsat,default,0,120.0,4,1001,1,0,0.0,400,feasible,120.023,1
+cpsat4,Instance4,cpsat,default,0,120.0,4,1720,1,0,0.23,1000,feasible,120.020,1
+cpsat4,Instance5,cpsat,default,0,120.0,4,1247,1,0,9.1,100,feasible,120.030,1
+cpsat4,Instance6,cpsat,default,0,120.0,4,2051,1,0,5.18,203,feasible,120.034,1
+cpsat4,Instance7,cpsat,default,0,120.0,4,1179,1,0,11.65,29,feasible,120.038,1
+cpsat4,Instance8,cpsat,default,0,120.0,4,2041,1,0,57.0,1233,feasible,120.063,1
+cpsat4,Instance9,cpsat,default,0,120.0,4,455,1,0,3.64,404,feasible,120.080,1
+cpsat4,Instance10,cpsat,default,0,120.0,4,5155,1,0,11.32,10,feasible,120.115,1
+cpsat4,Instance11,cpsat,default,0,120.0,4,3574,1,0,3.8,5,feasible,120.155,1
+cpsat4,Instance12,cpsat,default,0,120.0,4,5443,1,0,34.73,22,feasible,120.354,1
+cpsat4,Instance13,cpsat,default,0,120.0,4,6629,1,0,391.77,529,feasible,121.943,1
+cpsat4,Instance14,cpsat,default,0,120.0,4,2053,1,0,60.64,1252,feasible,120.099,1
+cpsat4,Instance15,cpsat,default,0,120.0,4,6644,1,0,73.56,3756,feasible,120.230,1
+cpsat4,Instance16,cpsat,default,0,120.0,4,5044,1,0,56.4,29,feasible,120.067,1
+cpsat4,Instance17,cpsat,default,0,120.0,4,8343,1,0,45.2,28,feasible,120.132,1
+cpsat4,Instance18,cpsat,default,0,120.0,4,7255,1,0,62.7,20,feasible,120.103,1
+cpsat4,Instance19,cpsat,default,0,120.0,4,7265,1,0,130.71,23,feasible,120.338,1
+cpsat4,Instance20,cpsat,default,0,120.0,4,,0,,,,unknown,121.030,
+cpsat4,Instance21,cpsat,default,0,120.0,4,,0,,,,unknown,123.246,
+cpsat4,Instance22,cpsat,default,0,120.0,4,,0,,,,unknown,124.216,
+cpsat4,Instance23,cpsat,default,0,120.0,4,,0,,,,unknown,139.099,
+cpsat4,Instance24,cpsat,default,0,120.0,4,,0,,,,unknown,215.570,
+curve,Instance20,tabu,default,1,30.0,1,9224,0,1,,,done,30.010,1
+curve,Instance20,tabu,default,2,30.0,1,9295,1,0,94.9,,done,30.127,1
+curve,Instance20,tabu,default,3,30.0,1,9077,0,2,,,done,30.013,1
+curve,Instance20,tabu,default,4,30.0,1,9238,1,0,93.71,,done,30.011,1
+curve,Instance20,tabu,default,5,30.0,1,8135,1,0,70.58,,done,30.006,1
+curve,Instance20,tabu,default,1,600.0,1,5626,1,0,17.97,,done,600.013,1
+curve,Instance20,tabu,default,2,600.0,1,6039,1,0,26.63,,done,600.011,1
+curve,Instance20,tabu,default,3,600.0,1,5849,1,0,22.65,,done,600.011,1
+curve,Instance20,tabu,default,4,600.0,1,5680,1,0,19.1,,done,600.009,1
+curve,Instance20,tabu,default,5,600.0,1,5871,1,0,23.11,,done,600.006,1
+curve,Instance22,tabu,default,1,30.0,1,62594,0,55,,,done,30.038,1
+curve,Instance22,tabu,default,2,30.0,1,61337,0,64,,,done,30.041,1
+curve,Instance22,tabu,default,3,30.0,1,63011,0,59,,,done,30.044,1
+curve,Instance22,tabu,default,4,30.0,1,63630,0,59,,,done,30.039,1
+curve,Instance22,tabu,default,5,30.0,1,55621,0,61,,,done,30.026,1
+curve,Instance22,tabu,default,1,600.0,1,47280,0,59,,,done,600.047,1
+curve,Instance22,tabu,default,2,600.0,1,46722,0,43,,,done,600.041,1
+curve,Instance22,tabu,default,3,600.0,1,46041,0,49,,,done,600.045,1
+curve,Instance22,tabu,default,4,600.0,1,48478,0,42,,,done,600.044,1
+curve,Instance22,tabu,default,5,600.0,1,47017,0,39,,,done,600.032,1
+curve,Instance24,tabu,default,1,30.0,1,243133,0,736,,,done,30.107,1
+curve,Instance24,tabu,default,2,30.0,1,236846,0,829,,,done,30.102,1
+curve,Instance24,tabu,default,3,30.0,1,195645,0,617,,,done,30.118,1
+curve,Instance24,tabu,default,4,30.0,1,246942,0,777,,,done,30.105,1
+curve,Instance24,tabu,default,5,30.0,1,164152,0,119,,,done,30.066,1
+curve,Instance24,tabu,default,1,600.0,1,131339,1,0,224.78,,done,600.103,1
+curve,Instance24,tabu,default,2,600.0,1,120639,1,0,198.32,,done,603.090,1
+curve,Instance24,tabu,default,3,600.0,1,127174,1,0,214.48,,done,600.108,1
+curve,Instance24,tabu,default,4,600.0,1,125101,1,0,209.36,,done,600.109,1
+curve,Instance24,tabu,default,5,600.0,1,111964,1,0,176.87,,done,600.071,1
+main,Instance1,greedy,default,1,120.0,1,812,0,4,,,done,0.000,1
+main,Instance1,hill,default,1,120.0,1,607,1,0,0.0,,done,120.000,1
+main,Instance1,hill,default,2,120.0,1,607,1,0,0.0,,done,120.000,1
+main,Instance1,hill,default,3,120.0,1,607,1,0,0.0,,done,120.000,1
+main,Instance1,hill,default,4,120.0,1,607,1,0,0.0,,done,120.000,1
+main,Instance1,hill,default,5,120.0,1,607,1,0,0.0,,done,120.000,1
+main,Instance1,tabu,default,1,120.0,1,607,1,0,0.0,,done,120.000,1
+main,Instance1,tabu,default,2,120.0,1,607,1,0,0.0,,done,120.000,1
+main,Instance1,tabu,default,3,120.0,1,607,1,0,0.0,,done,120.000,1
+main,Instance1,tabu,default,4,120.0,1,607,1,0,0.0,,done,120.000,1
+main,Instance1,tabu,default,5,120.0,1,607,1,0,0.0,,done,120.000,1
+main,Instance2,greedy,default,1,120.0,1,2251,0,3,,,done,0.000,1
+main,Instance2,hill,default,1,120.0,1,1020,1,0,23.19,,done,120.000,1
+main,Instance2,hill,default,2,120.0,1,1019,1,0,23.07,,done,120.000,1
+main,Instance2,hill,default,3,120.0,1,926,1,0,11.84,,done,120.000,1
+main,Instance2,hill,default,4,120.0,1,1020,1,0,23.19,,done,120.000,1
+main,Instance2,hill,default,5,120.0,1,922,1,0,11.35,,done,120.000,1
+main,Instance2,tabu,default,1,120.0,1,831,1,0,0.36,,done,120.000,1
+main,Instance2,tabu,default,2,120.0,1,829,1,0,0.12,,done,120.000,1
+main,Instance2,tabu,default,3,120.0,1,830,1,0,0.24,,done,120.000,1
+main,Instance2,tabu,default,4,120.0,1,831,1,0,0.36,,done,120.000,1
+main,Instance2,tabu,default,5,120.0,1,830,1,0,0.24,,done,120.000,1
+main,Instance3,greedy,default,1,120.0,1,2728,0,8,,,done,0.000,1
+main,Instance3,hill,default,1,120.0,1,1104,1,0,10.29,,done,120.000,1
+main,Instance3,hill,default,2,120.0,1,1103,1,0,10.19,,done,120.000,1
+main,Instance3,hill,default,3,120.0,1,1106,1,0,10.49,,done,120.000,1
+main,Instance3,hill,default,4,120.0,1,1309,1,0,30.77,,done,120.000,1
+main,Instance3,hill,default,5,120.0,1,1107,1,0,10.59,,done,120.000,1
+main,Instance3,tabu,default,1,120.0,1,1007,1,0,0.6,,done,120.000,1
+main,Instance3,tabu,default,2,120.0,1,1009,1,0,0.8,,done,120.000,1
+main,Instance3,tabu,default,3,120.0,1,1007,1,0,0.6,,done,120.000,1
+main,Instance3,tabu,default,4,120.0,1,1005,1,0,0.4,,done,120.000,1
+main,Instance3,tabu,default,5,120.0,1,1007,1,0,0.6,,done,120.000,1
+main,Instance4,greedy,default,1,120.0,1,3055,0,13,,,done,0.000,1
+main,Instance4,hill,default,1,120.0,1,1825,1,0,6.35,,done,120.000,1
+main,Instance4,hill,default,2,120.0,1,1820,1,0,6.06,,done,120.000,1
+main,Instance4,hill,default,3,120.0,1,1818,1,0,5.94,,done,120.000,1
+main,Instance4,hill,default,4,120.0,1,1721,1,0,0.29,,done,120.000,1
+main,Instance4,hill,default,5,120.0,1,1721,1,0,0.29,,done,120.000,1
+main,Instance4,tabu,default,1,120.0,1,1718,1,0,0.12,,done,120.000,1
+main,Instance4,tabu,default,2,120.0,1,1718,1,0,0.12,,done,120.001,1
+main,Instance4,tabu,default,3,120.0,1,1719,1,0,0.17,,done,120.000,1
+main,Instance4,tabu,default,4,120.0,1,1719,1,0,0.17,,done,120.000,1
+main,Instance4,tabu,default,5,120.0,1,1721,1,0,0.29,,done,120.000,1
+main,Instance5,greedy,default,1,120.0,1,4077,0,12,,,done,0.000,1
+main,Instance5,hill,default,1,120.0,1,1450,1,0,26.86,,done,120.000,1
+main,Instance5,hill,default,2,120.0,1,1543,1,0,35.0,,done,120.000,1
+main,Instance5,hill,default,3,120.0,1,1633,1,0,42.87,,done,120.000,1
+main,Instance5,hill,default,4,120.0,1,1539,1,0,34.65,,done,120.001,1
+main,Instance5,hill,default,5,120.0,1,1453,1,0,27.12,,done,120.000,1
+main,Instance5,tabu,default,1,120.0,1,1158,1,0,1.31,,done,120.000,1
+main,Instance5,tabu,default,2,120.0,1,1244,1,0,8.84,,done,120.000,1
+main,Instance5,tabu,default,3,120.0,1,1159,1,0,1.4,,done,120.001,1
+main,Instance5,tabu,default,4,120.0,1,1252,1,0,9.54,,done,120.000,1
+main,Instance5,tabu,default,5,120.0,1,1152,1,0,0.79,,done,120.000,1
+main,Instance6,greedy,default,1,120.0,1,7006,0,23,,,done,0.000,1
+main,Instance6,hill,default,1,120.0,1,2550,1,0,30.77,,done,120.000,1
+main,Instance6,hill,default,2,120.0,1,2661,1,0,36.46,,done,120.000,1
+main,Instance6,hill,default,3,120.0,1,2369,1,0,21.49,,done,120.001,1
+main,Instance6,hill,default,4,120.0,1,2745,1,0,40.77,,done,120.000,1
+main,Instance6,hill,default,5,120.0,1,2356,0,1,,,done,120.000,1
+main,Instance6,tabu,default,1,120.0,1,1977,1,0,1.38,,done,120.000,1
+main,Instance6,tabu,default,2,120.0,1,2059,1,0,5.59,,done,120.000,1
+main,Instance6,tabu,default,3,120.0,1,2061,1,0,5.69,,done,120.001,1
+main,Instance6,tabu,default,4,120.0,1,2056,1,0,5.44,,done,120.000,1
+main,Instance6,tabu,default,5,120.0,1,2047,1,0,4.97,,done,120.000,1
+main,Instance7,greedy,default,1,120.0,1,4130,0,11,,,done,0.000,1
+main,Instance7,hill,default,1,120.0,1,1677,1,0,58.81,,done,120.000,1
+main,Instance7,hill,default,2,120.0,1,1588,1,0,50.38,,done,120.000,1
+main,Instance7,hill,default,3,120.0,1,1779,1,0,68.47,,done,120.000,1
+main,Instance7,hill,default,4,120.0,1,1584,1,0,50.0,,done,120.000,1
+main,Instance7,hill,default,5,120.0,1,1388,1,0,31.44,,done,120.000,1
+main,Instance7,tabu,default,1,120.0,1,1093,1,0,3.5,,done,120.000,1
+main,Instance7,tabu,default,2,120.0,1,1103,1,0,4.45,,done,120.000,1
+main,Instance7,tabu,default,3,120.0,1,1093,1,0,3.5,,done,120.001,1
+main,Instance7,tabu,default,4,120.0,1,1101,1,0,4.26,,done,120.000,1
+main,Instance7,tabu,default,5,120.0,1,1093,1,0,3.5,,done,120.000,1
+main,Instance8,greedy,default,1,120.0,1,8089,0,35,,,done,0.000,1
+main,Instance8,hill,default,1,120.0,1,3036,0,2,,,done,120.000,1
+main,Instance8,hill,default,2,120.0,1,3261,1,0,150.85,,done,120.000,1
+main,Instance8,hill,default,3,120.0,1,2852,0,1,,,done,120.000,1
+main,Instance8,hill,default,4,120.0,1,2964,1,0,128.0,,done,120.001,1
+main,Instance8,hill,default,5,120.0,1,2750,0,1,,,done,120.000,1
+main,Instance8,tabu,default,1,120.0,1,2285,1,0,75.77,,done,120.001,1
+main,Instance8,tabu,default,2,120.0,1,2195,1,0,68.85,,done,120.000,1
+main,Instance8,tabu,default,3,120.0,1,2192,1,0,68.62,,done,120.000,1
+main,Instance8,tabu,default,4,120.0,1,2183,1,0,67.92,,done,120.000,1
+main,Instance8,tabu,default,5,120.0,1,2178,1,0,67.54,,done,120.000,1
+main,Instance9,greedy,default,1,120.0,1,4076,0,16,,,done,0.000,1
+main,Instance9,hill,default,1,120.0,1,724,1,0,64.92,,done,120.000,1
+main,Instance9,hill,default,2,120.0,1,714,1,0,62.64,,done,120.000,1
+main,Instance9,hill,default,3,120.0,1,803,1,0,82.92,,done,120.001,1
+main,Instance9,hill,default,4,120.0,1,907,1,0,106.61,,done,120.001,1
+main,Instance9,hill,default,5,120.0,1,824,1,0,87.7,,done,120.000,1
+main,Instance9,tabu,default,1,120.0,1,509,1,0,15.95,,done,120.001,1
+main,Instance9,tabu,default,2,120.0,1,494,1,0,12.53,,done,120.000,1
+main,Instance9,tabu,default,3,120.0,1,515,1,0,17.31,,done,120.000,1
+main,Instance9,tabu,default,4,120.0,1,524,1,0,19.36,,done,120.000,1
+main,Instance9,tabu,default,5,120.0,1,497,1,0,13.21,,done,120.000,1
+main,Instance10,greedy,default,1,120.0,1,10556,0,47,,,done,0.000,1
+main,Instance10,hill,default,1,120.0,1,5309,1,0,14.64,,done,120.001,1
+main,Instance10,hill,default,2,120.0,1,5421,1,0,17.06,,done,120.001,1
+main,Instance10,hill,default,3,120.0,1,5724,1,0,23.6,,done,120.001,1
+main,Instance10,hill,default,4,120.0,1,5526,1,0,19.33,,done,120.000,1
+main,Instance10,hill,default,5,120.0,1,5247,1,0,13.3,,done,120.000,1
+main,Instance10,tabu,default,1,120.0,1,4685,1,0,1.17,,done,120.001,1
+main,Instance10,tabu,default,2,120.0,1,4685,1,0,1.17,,done,120.001,1
+main,Instance10,tabu,default,3,120.0,1,4675,1,0,0.95,,done,120.002,1
+main,Instance10,tabu,default,4,120.0,1,4686,1,0,1.19,,done,120.001,1
+main,Instance10,tabu,default,5,120.0,1,4678,1,0,1.01,,done,120.001,1
+main,Instance11,greedy,default,1,120.0,1,9749,0,79,,,done,0.001,1
+main,Instance11,hill,default,1,120.0,1,4141,1,0,20.27,,done,120.001,1
+main,Instance11,hill,default,2,120.0,1,4431,1,0,28.7,,done,120.001,1
+main,Instance11,hill,default,3,120.0,1,4128,1,0,19.9,,done,120.001,1
+main,Instance11,hill,default,4,120.0,1,4140,0,1,,,done,120.000,1
+main,Instance11,hill,default,5,120.0,1,4230,1,0,22.86,,done,120.001,1
+main,Instance11,tabu,default,1,120.0,1,3471,1,0,0.81,,done,120.001,1
+main,Instance11,tabu,default,2,120.0,1,3469,1,0,0.76,,done,120.001,1
+main,Instance11,tabu,default,3,120.0,1,3463,1,0,0.58,,done,120.001,1
+main,Instance11,tabu,default,4,120.0,1,3461,1,0,0.52,,done,120.001,1
+main,Instance11,tabu,default,5,120.0,1,3475,1,0,0.93,,done,120.001,1
+main,Instance12,greedy,default,1,120.0,1,13497,0,56,,,done,0.001,1
+main,Instance12,hill,default,1,120.0,1,9455,1,0,134.03,,done,120.001,1
+main,Instance12,hill,default,2,120.0,1,9023,1,0,123.34,,done,120.001,1
+main,Instance12,hill,default,3,120.0,1,7824,1,0,93.66,,done,120.001,1
+main,Instance12,hill,default,4,120.0,1,8531,1,0,111.16,,done,120.001,1
+main,Instance12,hill,default,5,120.0,1,9345,1,0,131.31,,done,120.001,1
+main,Instance12,tabu,default,1,120.0,1,4394,1,0,8.76,,done,120.002,1
+main,Instance12,tabu,default,2,120.0,1,4577,1,0,13.29,,done,120.001,1
+main,Instance12,tabu,default,3,120.0,1,4370,1,0,8.17,,done,120.001,1
+main,Instance12,tabu,default,4,120.0,1,4376,1,0,8.32,,done,120.001,1
+main,Instance12,tabu,default,5,120.0,1,4487,1,0,11.06,,done,120.003,1
+main,Instance13,greedy,default,1,120.0,1,14488,0,107,,,done,0.002,1
+main,Instance13,hill,default,1,120.0,1,9243,0,3,,,done,120.003,1
+main,Instance13,hill,default,2,120.0,1,8802,0,5,,,done,120.002,1
+main,Instance13,hill,default,3,120.0,1,9102,0,2,,,done,120.003,1
+main,Instance13,hill,default,4,120.0,1,9369,0,3,,,done,120.003,1
+main,Instance13,hill,default,5,120.0,1,9016,0,3,,,done,120.003,1
+main,Instance13,tabu,default,1,120.0,1,4476,1,0,232.05,,done,120.003,1
+main,Instance13,tabu,default,2,120.0,1,4148,1,0,207.72,,done,120.003,1
+main,Instance13,tabu,default,3,120.0,1,4420,1,0,227.89,,done,120.003,1
+main,Instance13,tabu,default,4,120.0,1,4330,1,0,221.22,,done,120.003,1
+main,Instance13,tabu,default,5,120.0,1,4415,1,0,227.52,,done,120.008,1
+main,Instance14,greedy,default,1,120.0,1,5746,0,45,,,done,0.000,1
+main,Instance14,hill,default,1,120.0,1,2181,0,1,,,done,120.002,1
+main,Instance14,hill,default,2,120.0,1,2287,0,1,,,done,120.001,1
+main,Instance14,hill,default,3,120.0,1,2096,0,1,,,done,120.001,1
+main,Instance14,hill,default,4,120.0,1,2181,0,1,,,done,120.001,1
+main,Instance14,hill,default,5,120.0,1,2286,0,3,,,done,120.001,1
+main,Instance14,tabu,default,1,120.0,1,1438,1,0,12.52,,done,120.001,1
+main,Instance14,tabu,default,2,120.0,1,1420,1,0,11.11,,done,120.001,1
+main,Instance14,tabu,default,3,120.0,1,1527,1,0,19.48,,done,120.001,1
+main,Instance14,tabu,default,4,120.0,1,1417,1,0,10.88,,done,120.001,1
+main,Instance14,tabu,default,5,120.0,1,1516,1,0,18.62,,done,120.001,1
+main,Instance15,greedy,default,1,120.0,1,11367,0,83,,,done,0.001,1
+main,Instance15,hill,default,1,120.0,1,8071,0,1,,,done,120.001,1
+main,Instance15,hill,default,2,120.0,1,8678,1,0,126.7,,done,120.001,1
+main,Instance15,hill,default,3,120.0,1,8992,1,0,134.9,,done,120.001,1
+main,Instance15,hill,default,4,120.0,1,8362,0,1,,,done,120.001,1
+main,Instance15,hill,default,5,120.0,1,8856,0,1,,,done,120.001,1
+main,Instance15,tabu,default,1,120.0,1,5792,1,0,51.31,,done,120.001,1
+main,Instance15,tabu,default,2,120.0,1,5784,1,0,51.1,,done,120.008,1
+main,Instance15,tabu,default,3,120.0,1,6012,1,0,57.05,,done,120.001,1
+main,Instance15,tabu,default,4,120.0,1,5680,1,0,48.38,,done,120.007,1
+main,Instance15,tabu,default,5,120.0,1,5870,1,0,53.34,,done,120.002,1
+main,Instance16,greedy,default,1,120.0,1,9676,0,42,,,done,0.000,1
+main,Instance16,hill,default,1,120.0,1,4475,0,2,,,done,120.001,1
+main,Instance16,hill,default,2,120.0,1,4686,0,5,,,done,120.000,1
+main,Instance16,hill,default,3,120.0,1,4880,0,3,,,done,120.000,1
+main,Instance16,hill,default,4,120.0,1,4282,0,2,,,done,120.000,1
+main,Instance16,hill,default,5,120.0,1,4669,0,1,,,done,120.000,1
+main,Instance16,tabu,default,1,120.0,1,3348,1,0,3.81,,done,120.000,1
+main,Instance16,tabu,default,2,120.0,1,3362,1,0,4.25,,done,120.000,1
+main,Instance16,tabu,default,3,120.0,1,3449,1,0,6.95,,done,120.000,1
+main,Instance16,tabu,default,4,120.0,1,3455,1,0,7.13,,done,120.000,1
+main,Instance16,tabu,default,5,120.0,1,3355,1,0,4.03,,done,120.000,1
+main,Instance17,greedy,default,1,120.0,1,12382,0,60,,,done,0.001,1
+main,Instance17,hill,default,1,120.0,1,6484,0,10,,,done,120.001,1
+main,Instance17,hill,default,2,120.0,1,6614,0,9,,,done,120.001,1
+main,Instance17,hill,default,3,120.0,1,5687,0,10,,,done,120.001,1
+main,Instance17,hill,default,4,120.0,1,6293,0,6,,,done,120.001,1
+main,Instance17,hill,default,5,120.0,1,6499,0,9,,,done,120.001,1
+main,Instance17,tabu,default,1,120.0,1,6030,1,0,4.94,,done,120.001,1
+main,Instance17,tabu,default,2,120.0,1,6020,1,0,4.77,,done,120.001,1
+main,Instance17,tabu,default,3,120.0,1,6131,1,0,6.7,,done,120.001,1
+main,Instance17,tabu,default,4,120.0,1,6042,1,0,5.15,,done,120.004,1
+main,Instance17,tabu,default,5,120.0,1,6043,1,0,5.17,,done,120.001,1
+main,Instance18,greedy,default,1,120.0,1,16593,0,46,,,done,0.000,1
+main,Instance18,hill,default,1,120.0,1,6697,0,6,,,done,120.001,1
+main,Instance18,hill,default,2,120.0,1,7113,0,7,,,done,120.001,1
+main,Instance18,hill,default,3,120.0,1,6382,0,9,,,done,120.001,1
+main,Instance18,hill,default,4,120.0,1,5889,0,10,,,done,120.001,1
+main,Instance18,hill,default,5,120.0,1,6903,0,9,,,done,120.001,1
+main,Instance18,tabu,default,1,120.0,1,5226,1,0,17.2,,done,120.004,1
+main,Instance18,tabu,default,2,120.0,1,5263,1,0,18.03,,done,120.001,1
+main,Instance18,tabu,default,3,120.0,1,5439,1,0,21.98,,done,120.001,1
+main,Instance18,tabu,default,4,120.0,1,5333,1,0,19.6,,done,120.001,1
+main,Instance18,tabu,default,5,120.0,1,5223,1,0,17.13,,done,120.001,1
+main,Instance19,greedy,default,1,120.0,1,16431,0,78,,,done,0.001,1
+main,Instance19,hill,default,1,120.0,1,10230,0,10,,,done,120.001,1
+main,Instance19,hill,default,2,120.0,1,9659,0,10,,,done,120.003,1
+main,Instance19,hill,default,3,120.0,1,9791,0,8,,,done,120.001,1
+main,Instance19,hill,default,4,120.0,1,10634,0,6,,,done,120.001,1
+main,Instance19,hill,default,5,120.0,1,10698,0,10,,,done,120.001,1
+main,Instance19,tabu,default,1,120.0,1,4696,1,0,49.13,,done,120.009,1
+main,Instance19,tabu,default,2,120.0,1,4647,1,0,47.57,,done,120.003,1
+main,Instance19,tabu,default,3,120.0,1,4464,1,0,41.76,,done,120.019,1
+main,Instance19,tabu,default,4,120.0,1,4655,1,0,47.82,,done,120.002,1
+main,Instance19,tabu,default,5,120.0,1,5014,1,0,59.23,,done,120.002,1
+main,Instance20,greedy,default,1,120.0,1,34379,0,158,,,done,0.003,1
+main,Instance20,hill,default,1,120.0,1,8467,0,94,,,done,120.004,1
+main,Instance20,hill,default,2,120.0,1,10845,0,82,,,done,120.004,1
+main,Instance20,hill,default,3,120.0,1,11333,0,73,,,done,120.003,1
+main,Instance20,hill,default,4,120.0,1,9362,0,102,,,done,120.004,1
+main,Instance20,hill,default,5,120.0,1,10025,0,92,,,done,120.004,1
+main,Instance20,tabu,default,1,120.0,1,6700,1,0,40.49,,done,120.083,1
+main,Instance20,tabu,default,2,120.0,1,6659,1,0,39.63,,done,120.008,1
+main,Instance20,tabu,default,3,120.0,1,5981,1,0,25.41,,done,120.009,1
+main,Instance20,tabu,default,4,120.0,1,5934,1,0,24.43,,done,120.009,1
+main,Instance20,tabu,default,5,120.0,1,6200,1,0,30.01,,done,120.007,1
+main,Instance21,greedy,default,1,120.0,1,73113,0,379,,,done,0.010,1
+main,Instance21,hill,default,1,120.0,1,45416,0,134,,,done,120.011,1
+main,Instance21,hill,default,2,120.0,1,44863,0,128,,,done,120.011,1
+main,Instance21,hill,default,3,120.0,1,46540,0,119,,,done,120.011,1
+main,Instance21,hill,default,4,120.0,1,44463,0,134,,,done,120.011,1
+main,Instance21,hill,default,5,120.0,1,41852,0,134,,,done,120.008,1
+main,Instance21,tabu,default,1,120.0,1,31584,1,0,49.45,,done,120.023,1
+main,Instance21,tabu,default,2,120.0,1,32374,1,0,53.19,,done,120.021,1
+main,Instance21,tabu,default,3,120.0,1,28539,1,0,35.04,,done,120.022,1
+main,Instance21,tabu,default,4,120.0,1,30677,1,0,45.16,,done,120.020,1
+main,Instance21,tabu,default,5,120.0,1,29754,1,0,40.79,,done,120.019,1
+main,Instance22,greedy,default,1,120.0,1,96789,0,257,,,done,0.007,1
+main,Instance22,hill,default,1,120.0,1,46409,0,361,,,done,120.008,1
+main,Instance22,hill,default,2,120.0,1,48280,0,330,,,done,120.008,1
+main,Instance22,hill,default,3,120.0,1,47414,0,362,,,done,120.008,1
+main,Instance22,hill,default,4,120.0,1,50618,0,332,,,done,120.008,1
+main,Instance22,hill,default,5,120.0,1,49944,0,347,,,done,120.008,1
+main,Instance22,tabu,default,1,120.0,1,51619,0,52,,,done,120.032,1
+main,Instance22,tabu,default,2,120.0,1,50542,0,43,,,done,122.321,1
+main,Instance22,tabu,default,3,120.0,1,53008,0,67,,,done,120.615,1
+main,Instance22,tabu,default,4,120.0,1,53803,0,50,,,done,120.032,1
+main,Instance22,tabu,default,5,120.0,1,53893,0,53,,,done,121.984,1
+main,Instance23,greedy,default,1,120.0,1,112932,0,552,,,done,0.022,1
+main,Instance23,hill,default,1,120.0,1,85676,0,186,,,done,120.024,1
+main,Instance23,hill,default,2,120.0,1,86067,0,187,,,done,120.023,1
+main,Instance23,hill,default,3,120.0,1,88276,0,207,,,done,120.024,1
+main,Instance23,hill,default,4,120.0,1,92318,0,174,,,done,120.023,1
+main,Instance23,hill,default,5,120.0,1,83716,0,202,,,done,120.024,1
+main,Instance23,tabu,default,1,120.0,1,62333,1,0,260.62,,done,120.061,1
+main,Instance23,tabu,default,2,120.0,1,60429,1,0,249.6,,done,120.076,1
+main,Instance23,tabu,default,3,120.0,1,55818,1,0,222.93,,done,120.056,1
+main,Instance23,tabu,default,4,120.0,1,57339,1,0,231.73,,done,120.064,1
+main,Instance23,tabu,default,5,120.0,1,60531,1,0,250.19,,done,120.070,1
+main,Instance24,greedy,default,1,120.0,1,194446,0,606,,,done,0.048,1
+main,Instance24,hill,default,1,120.0,1,180372,0,309,,,done,120.051,1
+main,Instance24,hill,default,2,120.0,1,180845,0,271,,,done,120.050,1
+main,Instance24,hill,default,3,120.0,1,182327,0,310,,,done,120.050,1
+main,Instance24,hill,default,4,120.0,1,186208,0,304,,,done,120.049,1
+main,Instance24,hill,default,5,120.0,1,176364,0,332,,,done,120.049,1
+main,Instance24,tabu,default,1,120.0,1,151212,0,7,,,done,120.127,1
+main,Instance24,tabu,default,2,120.0,1,151078,0,1,,,done,120.120,1
+main,Instance24,tabu,default,3,120.0,1,148695,0,7,,,done,120.144,1
+main,Instance24,tabu,default,4,120.0,1,147869,0,1,,,done,120.124,1
+main,Instance24,tabu,default,5,120.0,1,149476,1,0,269.63,,done,120.108,1
