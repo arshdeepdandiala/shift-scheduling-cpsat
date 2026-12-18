@@ -24,6 +24,7 @@ def main() -> int:
     ap.add_argument("--time", type=float, default=10.0)
     ap.add_argument("--seeds", default="1", help="comma list or a count like 5 for seeds 1..5")
     ap.add_argument("--workers", type=int, default=1, help="CP-SAT workers")
+    ap.add_argument("--cpsat-memory-mb", type=int, default=0, help="CP-SAT memory limit in MB (0: its default)")
     ap.add_argument("--parallel", type=int, help="jobs at once (default: one per core; CP-SAT: cores // workers)")
     ap.add_argument("--roster", default=str(ROOT / "build" / "release" / "roster"))
     ap.add_argument("--data", type=Path, default=DATA)
@@ -43,7 +44,8 @@ def main() -> int:
     ]
     rows += run_all(jobs, args.roster, args.parallel, args.data)
     if "cpsat" in methods:  # CP-SAT uses its own workers, so only as many runs overlap as there are spare cores
-        cp = [Job(name, "cpsat", args.time, seed=0, workers=args.workers) for name in names]
+        extra = ("--memory-mb", str(args.cpsat_memory_mb)) if args.cpsat_memory_mb else ()
+        cp = [Job(name, "cpsat", args.time, seed=0, workers=args.workers, args=extra) for name in names]
         rows += run_all(cp, args.roster, max(1, (os.cpu_count() or 1) // args.workers), args.data)
 
     for r in rows:

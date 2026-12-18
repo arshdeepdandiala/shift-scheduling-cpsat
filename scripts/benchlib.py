@@ -52,7 +52,7 @@ def run_job(job: Job, binary: str, data: Path = DATA) -> dict:
         out = Path(tmp) / "roster.xml"
         if job.method == "cpsat":
             cmd = ["shiftsched", "cpsat", "--instance", str(inst_path), "--time", str(job.seconds)]
-            cmd += ["--workers", str(job.workers), "--seed", str(job.seed), "--out", str(out)]
+            cmd += ["--workers", str(job.workers), "--seed", str(job.seed), "--out", str(out), *job.args]
         else:
             cmd = [binary, "solve", str(inst_path), "--method", job.method, "--time", str(job.seconds)]
             cmd += ["--seed", str(job.seed), "--out", str(out), *job.args]

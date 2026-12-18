@@ -216,6 +216,7 @@ def solve_cpsat(
     hint: Roster | None = None,
     log: bool = False,
     fairness: int = 0,
+    memory_mb: int = 0,
 ) -> SolveResult:
     start = time.perf_counter()
     rm = RosterModel(instance, fairness)
@@ -226,6 +227,8 @@ def solve_cpsat(
     solver.parameters.num_workers = workers
     solver.parameters.random_seed = seed
     solver.parameters.log_search_progress = log
+    if memory_mb > 0:  # CP-SAT stops searching (and keeps its best roster) once it uses this much memory
+        solver.parameters.max_memory_in_mb = memory_mb
     code = solver.solve(rm.model)
     seconds = time.perf_counter() - start
     status = STATUS.get(code, str(code))
