@@ -65,6 +65,7 @@ public:
                 const double replan_work = static_cast<double>(planner_.work());
                 if (replan_work * (1.0 - opt_.replan_share) <= opt_.replan_share * moves_work) replan();
             }
+            if (opt_.chains && opt_.chain_period > 0 && res_.iterations % opt_.chain_period == 0) chain();
             if (ev_.legal() && (!have_best_ || ev_.cost() < best_cost_)) {
                 record_best();
                 stall = 0;
@@ -99,7 +100,7 @@ private:
             if (ev_.is_null(m)) continue;
             const Delta d = ev_.delta(m);
             ++res_.evaluations;
-            const std::int64_t value = d.weighted(weights_);
+            const std::int64_t value = d.weighted(weights_) + (opt_.fairness_guide ? d.guide : 0);
             if (value >= best_value) continue;
             if (is_tabu(m)) {
                 const bool new_best = legal_after(ev_, d) && (!have_best_ || ev_.cost() + d.cost < best_cost_);
@@ -124,6 +125,7 @@ private:
         if (j >= i) ++j;
         const int focus = focus_[ux(rng_.below(static_cast<int>(focus_.size())))];
         if (!bad_.empty() && rng_.unit() < opt_.share_repair) return repair_move();
+        if (opt_.fairness_moves && ev_.fairness_on() && rng_.unit() < opt_.share_fair) return fair_move();
         if (u < opt_.share_change) {
             const int d = rng_.unit() < 0.5 ? focus : rng_.below(h);
             return Move::change(i, d, rng_.between(-1, inst_.num_shifts() - 1));
@@ -158,6 +160,31 @@ private:
             return Move::pair(i, d, kOff, other, best_shift_on(other, t));
         }
         return random_pair();
+    }
+
+    // Fairness: a swap on one day between an employee near the top of the scaled unpopular count and one near the
+    // bottom, on a day the first works an unpopular shift and the second does not. A swap on one day keeps every
+    // cover count the same. The top and bottom are drawn from the three highest and three lowest, so ties at the top
+    // (the usual case) are all reached.
+    Move fair_move() {
+        const int n = inst_.num_staff();
+        const int h = inst_.horizon;
+        std::vector<int> order(ux(n));
+        for (int i = 0; i < n; ++i) order[ux(i)] = i;
+        std::sort(order.begin(), order.end(),
+                  [&](int a, int b) { return ev_.scaled_unpopular(a) > ev_.scaled_unpopular(b); });
+        const int pool = std::min(3, n / 2);
+        const int i = order[ux(rng_.below(pool))];
+        const int j = order[ux(n - 1 - rng_.below(pool))];
+        const int d0 = rng_.below(h);
+        for (int k = 0; k < h; ++k) {
+            const int d = (d0 + k) % h;
+            const int mine = ev_.roster().get(i, d);
+            const int theirs = ev_.roster().get(j, d);
+            if (mine != kOff && ev_.unpopular(d, mine) && !(theirs != kOff && ev_.unpopular(d, theirs)))
+                return Move::swap(i, j, d);
+        }
+        return Move::swap(i, j, d0);
     }
 
     // A move on an employee who breaks a rule: a change, a pair or a swap with someone else, on a random day.
@@ -290,6 +317,115 @@ private:
         ++res_.replans;
     }
 
+    // N6: ejection chain. Starts from a (day, shift) that is short of people. One link has an employee who is not
+    // on that shift take it, in one of three ways: alone; giving up one other shift in the horizon (keeping their
+    // minutes and shift counts); or, when the day is in a weekend, giving up every shift of one other weekend they
+    // work (keeping their weekend count). Any shift given up that is now short, including the shift the employee
+    // had on the day itself, joins the list of open shifts, and the next link takes one of them; at most
+    // chain_depth links, no employee twice. Each link is the best by penalised score over every employee and every
+    // way. From a legal roster every link must keep it legal. The chain is kept if together the links lower the
+    // penalised score; otherwise the old rows go back. This reaches rosters where every employee near the open
+    // shift is at a limit (minutes, weekends, rest), so filling it needs work to move along several people.
+    void chain() {
+        if (short_.empty()) return;
+        const int n = inst_.num_staff();
+        const int h = inst_.horizon;
+        open_.assign(1, short_[ux(rng_.below(static_cast<int>(short_.size())))]);
+        picked_.clear();
+        saved_.clear();
+        std::int64_t total = 0;
+        // The rule penalties are low while the roster is legal, and would otherwise let a chain buy cover with a
+        // broken rule.
+        const bool keep_legal = ev_.legal();
+        std::vector<int> row(ux(h));
+        std::vector<int> best_row(ux(h));
+        for (int depth = 0; depth < opt_.chain_depth && !open_.empty(); ++depth) {
+            const auto [d, t] = open_.back();
+            open_.pop_back();
+            if (ev_.cover_count(d, t) >= inst_.cover(d, t).requirement) continue;  // filled by an earlier link
+            int best_e = -1;
+            std::int64_t best_value = std::numeric_limits<std::int64_t>::max();
+            const int e0 = rng_.below(n);
+            for (int k = 0; k < n; ++k) {
+                const int e = (e0 + k) % n;
+                if (ev_.roster().get(e, d) == t || inst_.staff[ux(e)].max_shifts[ux(t)] == 0) continue;
+                if (std::find(picked_.begin(), picked_.end(), e) != picked_.end()) continue;
+                for (int x = 0; x < h; ++x) row[ux(x)] = ev_.roster().get(e, x);
+                row[ux(d)] = t;
+                auto consider = [&]() {
+                    const Delta delta = ev_.delta_row(e, row);
+                    ++res_.evaluations;
+                    if (keep_legal && !legal_after(ev_, delta)) return;
+                    const std::int64_t value = delta.weighted(weights_);
+                    if (value < best_value) {
+                        best_value = value;
+                        best_e = e;
+                        best_row = row;
+                    }
+                };
+                consider();
+                for (int d2 = 0; d2 < h; ++d2) {
+                    if (d2 == d || row[ux(d2)] == kOff) continue;
+                    const int keep = row[ux(d2)];
+                    row[ux(d2)] = kOff;
+                    consider();
+                    row[ux(d2)] = keep;
+                }
+                const int w = inst_.weekend_of(d);
+                if (w < 0) continue;
+                for (int w2 = 0; w2 < inst_.num_weekends(); ++w2) {
+                    if (w2 == w) continue;
+                    bool works = false;
+                    for (int x = 0; x < h; ++x)
+                        if (inst_.weekend_of(x) == w2 && row[ux(x)] != kOff) works = true;
+                    if (!works) continue;
+                    const std::vector<int> before = row;
+                    for (int x = 0; x < h; ++x)
+                        if (inst_.weekend_of(x) == w2) row[ux(x)] = kOff;
+                    consider();
+                    row = before;
+                }
+            }
+            if (best_e < 0) break;
+            picked_.push_back(best_e);
+            saved_.emplace_back(ux(h));
+            for (int x = 0; x < h; ++x) saved_.back()[ux(x)] = ev_.roster().get(best_e, x);
+            total += ev_.apply_row(best_e, best_row).weighted(weights_);
+            for (int x = 0; x < h; ++x) {
+                const int was = saved_.back()[ux(x)];
+                if (was != kOff && best_row[ux(x)] != was && ev_.cover_count(x, was) < inst_.cover(x, was).requirement)
+                    open_.push_back({x, was});
+            }
+        }
+        if (total >= 0) {
+            for (std::size_t a = picked_.size(); a-- > 0;) ev_.apply_row(picked_[a], saved_[a]);
+            return;
+        }
+        const auto until = res_.iterations + rng_.between(tenure_lo_, tenure_hi_);
+        for (std::size_t a = 0; a < picked_.size(); ++a)
+            for (int x = 0; x < h; ++x)
+                if (ev_.roster().get(picked_[a], x) != saved_[a][ux(x)]) tabu_until_[ux(picked_[a] * h + x)] = until;
+        ++res_.chains;
+    }
+
+    // Before a restart: ejection chains from the best roster on each short shift in turn, until a full pass finds no
+    // better legal roster (or chain_polish passes). The tabu walk spends most of its time away from the best roster,
+    // so chains made from the walk alone rarely start from where they would help most.
+    void polish() {
+        for (int pass = 0; pass < opt_.chain_polish; ++pass) {
+            pick_focus_days();
+            if (short_.empty()) return;
+            const std::int64_t before = ev_.cost();
+            const auto slots = short_;
+            for (const auto& slot : slots) {
+                short_.assign(1, slot);
+                chain();
+            }
+            if (ev_.legal() && ev_.cost() < best_cost_) record_best();
+            if (ev_.cost() >= before) return;
+        }
+    }
+
     bool is_tabu(const Move& m) const {
         const auto it = res_.iterations;
         auto cell = [&](int i, int d) { return tabu_until_[ux(i * inst_.horizon + d)] > it; };
@@ -338,6 +474,7 @@ private:
 
     void restart() {
         ev_ = Evaluator(inst_, have_best_ ? best_ : best_any_);
+        if (opt_.chains && have_best_) polish();
         kick(ev_, rng_, opt_.base.kick_size > 0 ? opt_.base.kick_size : std::max(3, inst_.num_staff() / 10));
         std::fill(tabu_until_.begin(), tabu_until_.end(), 0);
         ++res_.restarts;
@@ -375,6 +512,7 @@ private:
     std::vector<int> short_days_;
     std::vector<std::pair<int, int>> short_;  // (day, shift) cells with fewer people than required
     std::vector<std::pair<int, int>> over_;   // and with more
+    std::vector<std::pair<int, int>> open_;   // N6: shifts the chain still has to fill
     std::vector<int> focus_;
     std::vector<int> bad_;  // employees who break a rule, while the roster is not legal
 

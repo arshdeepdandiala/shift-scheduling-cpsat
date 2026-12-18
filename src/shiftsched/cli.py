@@ -21,18 +21,21 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("check", help="score a roster and list any broken hard rule")
     c.add_argument("--instance", required=True)
     c.add_argument("--roster", required=True)
+    c.add_argument("--fairness", type=int, default=0, help="weight per 0.01 unpopular shifts of spread (business case)")
     s = sub.add_parser("cpsat", help="solve with OR-Tools CP-SAT and score the roster with the checker")
     s.add_argument("--instance", required=True)
     s.add_argument("--time", type=float, default=120.0, help="time limit in seconds")
     s.add_argument("--workers", type=int, default=4, help="CP-SAT search workers")
     s.add_argument("--seed", type=int, default=0)
+    s.add_argument("--fairness", type=int, default=0, help="weight per 0.01 unpopular shifts of spread (business case)")
+    s.add_argument("--hint", help="a roster in the benchmark's XML format to start the search from")
     s.add_argument("--memory-mb", type=int, default=0, help="stop the search at this much memory (0: CP-SAT's default)")
     s.add_argument("--out", help="write the roster here in the benchmark's XML format")
     args = p.parse_args(argv)
 
     if args.command == "check":
         inst = read_instance(args.instance)
-        rep = check(inst, read_roster_xml(args.roster, inst))
+        rep = check(inst, read_roster_xml(args.roster, inst), args.fairness)
         print(rep.summary())
         for line in rep.violations:
             print("  " + line)
@@ -41,7 +44,16 @@ def main(argv: list[str] | None = None) -> int:
         from shiftsched.cpsat import solve_cpsat  # imported here so `check` works without loading OR-Tools
 
         inst = read_instance(args.instance)
-        res = solve_cpsat(inst, time_limit=args.time, workers=args.workers, seed=args.seed, memory_mb=args.memory_mb)
+        hint = read_roster_xml(args.hint, inst) if args.hint else None
+        res = solve_cpsat(
+            inst,
+            time_limit=args.time,
+            workers=args.workers,
+            seed=args.seed,
+            fairness=args.fairness,
+            hint=hint,
+            memory_mb=args.memory_mb,
+        )
         objective = "" if res.objective is None else res.objective
         bound = "" if res.bound is None else round(res.bound)
         print(

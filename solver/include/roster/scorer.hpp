@@ -26,6 +26,9 @@ enum Rule : int {
     kMinDaysOff,  // (7) days missing from a run of days off that is too short
     kWeekends,    // (8) weekends worked over the limit
     kDaysOff,     // (9) shifts on days the employee cannot work
+    // Business case only (section 2.4); always zero on the benchmark.
+    kWeeklyMinutes,  // (O1) minutes over the weekly limit, per Monday-Sunday week
+    kWeeklyRest,     // (O2) two-week blocks without the weekly rest (24 h each week, or 48 h in the block)
     kNumRules
 };
 
@@ -38,14 +41,22 @@ struct Breakdown {
     std::int64_t off_requests = 0;  // weight of shift-off requests not met
     std::int64_t under_cover = 0;   // weighted people missing
     std::int64_t over_cover = 0;    // weighted people too many
+    std::int64_t spread = 0;        // fairness spread in 0.01 unpopular shifts (business case; 0 otherwise)
+    std::int64_t fairness = 0;      // fairness_weight * spread
     Violations violation{};         // amount each rule is broken; all zero for a legal roster
 
-    [[nodiscard]] std::int64_t cost() const { return on_requests + off_requests + under_cover + over_cover; }
+    // The benchmark cost, without the fairness term.
+    [[nodiscard]] std::int64_t base_cost() const { return on_requests + off_requests + under_cover + over_cover; }
+    // What the search minimises: the benchmark cost plus the fairness term (equal to base_cost() on the benchmark).
+    [[nodiscard]] std::int64_t cost() const { return base_cost() + fairness; }
     [[nodiscard]] bool legal() const;
     [[nodiscard]] std::string summary() const;
 };
 
 Breakdown evaluate(const Instance& inst, const Roster& roster);
+
+// Unpopular shifts of employee i (night shifts and any shift on a Saturday or Sunday, each day counted once).
+int unpopular_shifts(const Instance& inst, const Roster& roster, int i);
 
 // Penalty weight per unit of each rule family. The search minimises cost + sum_r weight[r] * violation[r].
 using Weights = std::array<std::int64_t, kNumRules>;
@@ -75,9 +86,18 @@ struct Move {
     }
 };
 
+// Scale of Delta::guide: moving one full-time unpopular shift from an employee with 12 to one with 4 changes the sum
+// of squares by -140000, so the guide is -14 per point of fairness weight, about one request.
+constexpr std::int64_t kFairnessGuideScale = 10000;
+
 struct Delta {
     std::int64_t cost = 0;
     Violations violation{};
+    // Search guide for the fairness term, not part of the cost: the change in
+    // fairness_weight * sum_i (coef_i * u_i)^2 / kFairnessGuideScale. The spread only moves when the employee at the
+    // top or bottom changes, so most moves that even out unpopular shifts score zero on it; this term lets the search
+    // see them. 0 when fairness is off.
+    std::int64_t guide = 0;
     [[nodiscard]] std::int64_t weighted(const Weights& w) const;
 };
 
@@ -91,6 +111,12 @@ public:
     [[nodiscard]] const Violations& violation() const { return violation_; }
     [[nodiscard]] bool legal() const;
     [[nodiscard]] std::int64_t weighted(const Weights& w) const;
+    // Fairness spread (0.01 unpopular shifts); 0 unless the instance has a fairness weight.
+    [[nodiscard]] std::int64_t spread() const { return spread_; }
+    // Whether working `value` on day d counts towards fairness, and employee i's count scaled to a full-time contract.
+    [[nodiscard]] bool unpopular(int d, int value) const;
+    [[nodiscard]] std::int64_t scaled_unpopular(int i) const;
+    [[nodiscard]] bool fairness_on() const;
     // People working shift t on day d.
     [[nodiscard]] int cover_count(int d, int t) const {
         return cover_count_[static_cast<std::size_t>(d * inst_->num_shifts() + t)];
@@ -128,6 +154,7 @@ private:
     Local window_terms(int i, int a, int b) const;
     Local total_terms(int i, const std::vector<Cell>& cells, bool after) const;
     void commit(const std::vector<Cell>& cells);
+    [[nodiscard]] std::int64_t spread_with(int first, int u_first, int second, int u_second) const;
 
     const Instance* inst_;  // a pointer, so an Evaluator can be reassigned
     Roster roster_;
@@ -136,6 +163,8 @@ private:
     std::vector<int> weekend_days_;  // [i * W + w]: days worked in weekend w
     std::vector<int> weekends_;      // [i]: weekends with at least one day worked
     std::vector<int> cover_count_;   // [d * T + t]
+    std::vector<int> unpopular_;     // [i]: unpopular shifts (fairness)
+    std::int64_t spread_ = 0;
     std::int64_t cost_ = 0;
     Violations violation_{};
     std::vector<Cell> cells_;  // scratch

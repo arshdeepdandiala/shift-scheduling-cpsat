@@ -1,16 +1,19 @@
 // roster: command line for the C++ search.
 //
 //   roster info     <instance.txt>
-//   roster evaluate <instance.txt> <roster.xml>
+//   roster evaluate <instance.txt> <roster.xml> [--fairness MU]
 //   roster solve    <instance.txt> [--method greedy|hill|tabu] [--time 10] [--seed 1] [--out roster.xml]
 //                   [--history history.csv] [--no-blocks] [--no-pairs] [--no-replans] [--fixed-penalties]
-//                   [--no-restarts]
+//                   [--fairness-guide] [--no-fairness-moves] [--chains]
+//                   [--no-restarts] [--fairness MU]
 //                   [--set name=value ...]   tabu parameters: candidates, focus_days, share_change, share_pair,
 //                                            share_swap, share_repair, tenure_min, tenure_max, tenure_add,
 //                                            penalty_period, penalty_step, stall_limit, replan_staff,
-//                                            replan_share, kick_size
+//                                            replan_share, kick_size, chain_depth, chain_period
 //
-// The --no-... switches turn off one part of the tabu search each, for the ablation study.
+// The --no-... switches turn off one part of the tabu search each, for the ablation study; --fairness-guide turns on
+// the fairness guide, which is off by default (docs/plan.md section 2.4). --fairness sets the weight
+// of the fairness spread on a business-case instance (points per 0.01 unpopular shifts; docs/plan.md section 2.4).
 //
 // `solve` prints one summary line of key=value pairs (read by scripts/) and then the score breakdown.
 #include <cstdlib>
@@ -35,18 +38,19 @@ namespace {
 int usage() {
     std::cerr << "usage:\n"
                  "  roster info <instance.txt>\n"
-                 "  roster evaluate <instance.txt> <roster.xml>\n"
+                 "  roster evaluate <instance.txt> <roster.xml> [--fairness MU]\n"
                  "  roster solve <instance.txt> [--method greedy|hill|tabu] [--time SECONDS] [--seed N] [--out FILE]\n"
                  "               [--history FILE] [--no-blocks] [--no-pairs] [--no-replans] [--fixed-penalties] "
-                 "[--no-restarts] [--set NAME=VALUE]\n";
+                 "[--fairness-guide] [--no-fairness-moves] [--chains] "
+                 "[--no-restarts] [--fairness MU] [--set NAME=VALUE]\n";
     return 2;
 }
 
 void print_result_line(const roster::Instance& inst, std::string_view method, const roster::Breakdown& b,
                        double seconds, std::uint64_t seed, std::int64_t moves) {
     std::cout << "instance=" << inst.name << " method=" << method << " seed=" << seed << " objective=" << b.cost()
-              << " legal=" << (b.legal() ? 1 : 0) << " seconds=" << std::fixed << std::setprecision(3) << seconds
-              << " moves=" << moves << "\n";
+              << " legal=" << (b.legal() ? 1 : 0) << " spread=" << b.spread << " seconds=" << std::fixed
+              << std::setprecision(3) << seconds << " moves=" << moves << "\n";
 }
 
 // Sets one tabu parameter from "name=value". Returns false for an unknown name.
@@ -81,6 +85,10 @@ bool set_param(roster::TabuOptions& t, const std::string& kv) {
         t.stall_limit = std::stoll(v);
     else if (name == "replan_staff")
         t.replan_staff = std::stoi(v);
+    else if (name == "chain_depth")
+        t.chain_depth = std::stoi(v);
+    else if (name == "chain_period")
+        t.chain_period = std::stoi(v);
     else if (name == "replan_share")
         t.replan_share = std::stod(v);
     else if (name == "kick_size")
@@ -104,14 +112,15 @@ int main(int argc, char** argv) {
                       << inst.num_shifts() << " shift types, " << weekends << " weekends\n";
             return 0;
         }
-        if (cmd == "evaluate" && args.size() == 3) {
-            const auto inst = roster::read_instance(args[1]);
+        if (cmd == "evaluate" && (args.size() == 3 || (args.size() == 5 && args[3] == "--fairness"))) {
+            auto inst = roster::read_instance(args[1]);
+            if (args.size() == 5) inst.fairness_weight = std::stoll(args[4]);
             const auto b = roster::evaluate(inst, roster::read_roster_xml(args[2], inst));
             std::cout << b.summary() << "\n";
             return b.legal() ? 0 : 1;
         }
         if (cmd == "solve" && args.size() >= 2) {
-            const auto inst = roster::read_instance(args[1]);
+            auto inst = roster::read_instance(args[1]);
             std::string method = "hill";
             std::string out;
             std::string history;
@@ -123,8 +132,20 @@ int main(int argc, char** argv) {
                     tabu.block_moves = false;
                     continue;
                 }
+                if (a == "--fairness-guide") {
+                    tabu.fairness_guide = true;
+                    continue;
+                }
+                if (a == "--no-fairness-moves") {
+                    tabu.fairness_moves = false;
+                    continue;
+                }
                 if (a == "--no-pairs") {
                     tabu.pair_moves = false;
+                    continue;
+                }
+                if (a == "--chains") {
+                    tabu.chains = true;
                     continue;
                 }
                 if (a == "--no-replans") {
@@ -151,6 +172,8 @@ int main(int argc, char** argv) {
                     out = v;
                 else if (a == "--history")
                     history = v;
+                else if (a == "--fairness")
+                    inst.fairness_weight = std::stoll(v);
                 else if (a == "--set") {
                     if (!set_param(tabu, v)) return usage();
                 } else
@@ -169,6 +192,8 @@ int main(int argc, char** argv) {
                 const auto res = roster::tabu_search(inst, roster::greedy(inst), tabu);
                 result = res.roster;
                 moves = res.moves;
+                std::cerr << "tabu: iterations=" << res.iterations << " replans=" << res.replans
+                          << " chains=" << res.chains << "\n";
                 if (!history.empty()) {
                     std::ofstream h(history);
                     h << "seconds,iteration,cost\n";

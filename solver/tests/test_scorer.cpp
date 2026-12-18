@@ -4,6 +4,7 @@
 #include <string>
 
 #include "helpers.hpp"
+#include "roster/instance.hpp"
 #include "roster/scorer.hpp"
 
 namespace roster {
@@ -73,6 +74,41 @@ TEST(Scorer, MaxRunCountsFromTheStart) {
     const auto inst = test::mini();
     EXPECT_TRUE(evaluate(inst, test::with_row(inst, "C", "- - E E E E E")).legal());
     EXPECT_EQ(evaluate(inst, test::with_row(inst, "A", "E E E E - - -")).violation[kMaxRun], 1);
+}
+
+// The business-case rules, on tests/data/ontario.txt and the cases worked out by hand in tests/test_business_case.py.
+Instance ontario() {
+    return read_instance(std::string(ROSTER_TEST_DATA_DIR) + "/ontario.txt");
+}
+
+Breakdown ontario_row(const Instance& inst, const std::string& a,
+                      const std::string& b = "- - - - - - - - - - - - - -") {
+    return evaluate(inst, test::from_rows(inst, {{"A", a}, {"B", b}}));
+}
+
+TEST(Ontario, WeeklyMinutesCountsTheMinutesOver) {
+    const auto inst = ontario();
+    EXPECT_EQ(ontario_row(inst, "D D D D D - - D D D D D - -").violation[kWeeklyMinutes], 0);
+    EXPECT_EQ(ontario_row(inst, "D D D D D D - D D D D D - -").violation[kWeeklyMinutes], 480);
+}
+
+TEST(Ontario, WeeklyRestTakesTwentyFourHoursEachWeekOrFortyEightInTwo) {
+    auto inst = ontario();
+    inst.ontario.max_weekly_minutes = 0;
+    EXPECT_EQ(ontario_row(inst, "D D D - D D D D D D D D D D").violation[kWeeklyRest], 1);
+    EXPECT_EQ(ontario_row(inst, "D D D - - D D D D D D D D D").violation[kWeeklyRest], 0);
+    EXPECT_EQ(ontario_row(inst, "D D D - D D D D D D - D D D").violation[kWeeklyRest], 0);
+    EXPECT_EQ(ontario_row(inst, "D D D - D D N - D D D D D D").violation[kWeeklyRest],
+              0);  // exactly 24 h after the night
+}
+
+TEST(Ontario, FairnessScalesPartTimeStaffToFullTime) {
+    auto inst = ontario();
+    inst.fairness_weight = 3;
+    const auto b = ontario_row(inst, "N - - - N - - - - - - - - -", "N - - - - D - - - - - - - -");
+    EXPECT_EQ(b.spread, 2 * 200 - 2 * 100);
+    EXPECT_EQ(b.fairness, 3 * b.spread);
+    EXPECT_EQ(b.cost(), b.base_cost() + b.fairness);
 }
 
 }  // namespace

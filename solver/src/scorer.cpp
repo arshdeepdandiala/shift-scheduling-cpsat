@@ -1,6 +1,8 @@
 #include "roster/scorer.hpp"
 
 #include <algorithm>
+#include <climits>
+#include <cstdint>
 #include <sstream>
 
 namespace roster {
@@ -13,6 +15,87 @@ std::size_t ux(int k) {
 std::int64_t cover_cost(const Cover& c, int n) {
     return static_cast<std::int64_t>(std::max(0, c.requirement - n)) * c.weight_under +
            static_cast<std::int64_t>(std::max(0, n - c.requirement)) * c.weight_over;
+}
+
+// Minutes employee i works in the Monday-Sunday week w, each shift counted on the day it starts.
+int week_minutes(const Instance& inst, const Roster& r, int i, int w) {
+    int m = 0;
+    for (int d = 7 * w; d < std::min(7 * w + 7, inst.horizon); ++d)
+        if (const int t = r.get(i, d); t != kOff) m += inst.shifts[ux(t)].minutes;
+    return m;
+}
+
+// True if employee i has `gap` consecutive minutes off inside [lo, hi), in minutes from the start of the horizon.
+// If any such stretch exists, one starts at lo or at the end of a shift, so only those starts are tried.
+bool has_gap(const Instance& inst, const Roster& r, int i, int lo, int hi, int gap) {
+    if (hi - lo < gap) return false;
+    std::array<std::pair<int, int>, 24> iv{};  // shifts that reach into [lo, hi): at most one per day of a 2-week block
+    int n = 0;
+    const int d0 = std::max(0, lo / 1440 - 1);
+    const int d1 = std::min(inst.horizon - 1, (hi - 1) / 1440);
+    for (int d = d0; d <= d1; ++d) {
+        const int t = r.get(i, d);
+        if (t == kOff) continue;
+        const int s = 1440 * d + inst.shifts[ux(t)].start;
+        const int e = s + inst.shifts[ux(t)].minutes;
+        if (e > lo && s < hi) iv[ux(n++)] = {s, e};
+    }
+    auto free_from = [&](int g) {
+        if (g + gap > hi) return false;
+        for (int k = 0; k < n; ++k)
+            if (iv[ux(k)].first < g + gap && iv[ux(k)].second > g) return false;
+        return true;
+    };
+    if (free_from(lo)) return true;
+    for (int k = 0; k < n; ++k)
+        if (iv[ux(k)].second >= lo && free_from(iv[ux(k)].second)) return true;
+    return false;
+}
+
+// 1 if two-week block k (weeks 2k and 2k + 1) misses the weekly rest: 24 hours off in each week, or 48 hours off in
+// the block. A last block of one week needs its 24 hours.
+int block_rest_violation(const Instance& inst, const Roster& r, int i, int k) {
+    constexpr int kWeek = 7 * 1440;
+    const int end = inst.horizon * 1440;
+    const int lo1 = 2 * k * kWeek;
+    const int hi1 = std::min(lo1 + kWeek, end);
+    const bool first = has_gap(inst, r, i, lo1, hi1, 1440);
+    if (hi1 >= end) return first ? 0 : 1;
+    const int hi2 = std::min(hi1 + kWeek, end);
+    const bool ok = (first && has_gap(inst, r, i, hi1, hi2, 1440)) || has_gap(inst, r, i, lo1, hi2, 2880);
+    return ok ? 0 : 1;
+}
+
+int num_blocks(int horizon) {
+    const int weeks = (horizon + 6) / 7;
+    return (weeks + 1) / 2;
+}
+
+// Ontario rules for the weeks holding days [a, b] and the blocks holding days [a, b + 1] (a night shift reaches into
+// the next day).
+void ontario_terms(const Instance& inst, const Roster& r, int i, int a, int b, Violations& v) {
+    if (const int limit = inst.ontario.max_weekly_minutes; limit > 0)
+        for (int w = a / 7; w <= b / 7; ++w) v[kWeeklyMinutes] += std::max(0, week_minutes(inst, r, i, w) - limit);
+    if (inst.ontario.weekly_rest) {
+        const int last = std::min(std::min(b + 1, inst.horizon - 1) / 14, num_blocks(inst.horizon) - 1);
+        for (int k = a / 14; k <= last; ++k) v[kWeeklyRest] += block_rest_violation(inst, r, i, k);
+    }
+}
+
+std::int64_t spread_of(const Instance& inst, const std::vector<int>& unpopular) {
+    if (unpopular.empty()) return 0;
+    std::int64_t lo = INT64_MAX;
+    std::int64_t hi = INT64_MIN;
+    for (std::size_t i = 0; i < unpopular.size(); ++i) {
+        const std::int64_t f = static_cast<std::int64_t>(inst.staff[i].fairness_coef) * unpopular[i];
+        lo = std::min(lo, f);
+        hi = std::max(hi, f);
+    }
+    return hi - lo;
+}
+
+bool fairness_active(const Instance& inst) {
+    return inst.fairness_weight > 0 && inst.ontario.full_time_minutes > 0;
 }
 
 // Run rules over the maximal runs of work/off inside [lo, hi]; lo and hi must be run boundaries.
@@ -53,6 +136,10 @@ const char* rule_name(int rule) {
             return "weekends";
         case kDaysOff:
             return "days_off";
+        case kWeeklyMinutes:
+            return "weekly_minutes";
+        case kWeeklyRest:
+            return "weekly_rest";
         default:
             return "?";
     }
@@ -66,6 +153,7 @@ std::string Breakdown::summary() const {
     std::ostringstream out;
     out << "objective " << cost() << " [" << (legal() ? "legal" : "BREAKS RULES") << "]: on requests " << on_requests
         << ", off requests " << off_requests << ", under cover " << under_cover << ", over cover " << over_cover;
+    if (fairness != 0 || spread != 0) out << ", fairness " << fairness << " (spread " << spread << ")";
     for (int r = 0; r < kNumRules; ++r)
         if (violation[ux(r)] != 0) out << "\n  " << rule_name(r) << " broken by " << violation[ux(r)];
     return out.str();
@@ -74,7 +162,8 @@ std::string Breakdown::summary() const {
 Weights default_weights() {
     Weights w;
     w.fill(1000);
-    w[kMinutes] = 2;  // per minute: about 1000 per missing or extra 8-hour shift
+    w[kMinutes] = 2;        // per minute: about 1000 per missing or extra 8-hour shift
+    w[kWeeklyMinutes] = 2;  // likewise
     return w;
 }
 
@@ -84,8 +173,16 @@ std::int64_t Delta::weighted(const Weights& w) const {
     return out;
 }
 
+int unpopular_shifts(const Instance& inst, const Roster& r, int i) {
+    int n = 0;
+    for (int d = 0; d < inst.horizon; ++d)
+        if (const int t = r.get(i, d); t != kOff && (inst.shifts[ux(t)].unpopular || inst.weekend_of(d) >= 0)) ++n;
+    return n;
+}
+
 Breakdown evaluate(const Instance& inst, const Roster& r) {
     Breakdown b;
+    std::vector<int> unpopular(ux(inst.num_staff()), 0);
     const int h = inst.horizon;
     const int nt = inst.num_shifts();
     for (int i = 0; i < inst.num_staff(); ++i) {
@@ -112,6 +209,12 @@ Breakdown evaluate(const Instance& inst, const Roster& r) {
         const auto worked = std::count(weekend.begin(), weekend.end(), true);
         b.violation[kWeekends] += std::max<std::int64_t>(0, worked - s.max_weekends);
         run_terms(s, r, i, 0, h - 1, b.violation);
+        ontario_terms(inst, r, i, 0, h - 1, b.violation);
+        unpopular[ux(i)] = unpopular_shifts(inst, r, i);
+    }
+    if (fairness_active(inst)) {
+        b.spread = spread_of(inst, unpopular);
+        b.fairness = inst.fairness_weight * b.spread;
     }
     for (int d = 0; d < h; ++d) {
         for (int t = 0; t < nt; ++t) {
@@ -137,7 +240,9 @@ Evaluator::Evaluator(const Instance& inst, Roster start) : inst_(&inst), roster_
     weekend_days_.assign(ux(ni * nw), 0);
     weekends_.assign(ux(ni), 0);
     cover_count_.assign(ux(inst.horizon * nt), 0);
+    unpopular_.assign(ux(ni), 0);
     for (int i = 0; i < ni; ++i) {
+        unpopular_[ux(i)] = unpopular_shifts(inst, roster_, i);
         for (int d = 0; d < inst.horizon; ++d) {
             const int t = roster_.get(i, d);
             if (t == kOff) continue;
@@ -150,7 +255,33 @@ Evaluator::Evaluator(const Instance& inst, Roster start) : inst_(&inst), roster_
     }
     const Breakdown b = evaluate(inst, roster_);
     cost_ = b.cost();
+    spread_ = b.spread;
     violation_ = b.violation;
+}
+
+bool Evaluator::fairness_on() const {
+    return fairness_active(*inst_);
+}
+
+std::int64_t Evaluator::scaled_unpopular(int i) const {
+    return static_cast<std::int64_t>(inst_->staff[ux(i)].fairness_coef) * unpopular_[ux(i)];
+}
+
+bool Evaluator::unpopular(int d, int value) const {
+    return value != kOff && (inst_->shifts[ux(value)].unpopular || inst_->weekend_of(d) >= 0);
+}
+
+// Spread with employees first and second (-1 for none) at the given unpopular counts and everyone else as now.
+std::int64_t Evaluator::spread_with(int first, int u_first, int second, int u_second) const {
+    std::int64_t lo = INT64_MAX;
+    std::int64_t hi = INT64_MIN;
+    for (int i = 0; i < inst_->num_staff(); ++i) {
+        const int u = i == first ? u_first : i == second ? u_second : unpopular_[ux(i)];
+        const std::int64_t f = static_cast<std::int64_t>(inst_->staff[ux(i)].fairness_coef) * u;
+        lo = std::min(lo, f);
+        hi = std::max(hi, f);
+    }
+    return inst_->num_staff() == 0 ? 0 : hi - lo;
 }
 
 bool Evaluator::legal() const {
@@ -234,6 +365,7 @@ Evaluator::Local Evaluator::window_terms(int i, int a, int b) const {
         while (hi < h - 1 && roster_.works(i, hi + 1) == roster_.works(i, b + 1)) ++hi;
     }
     run_terms(s, roster_, i, lo, hi, out.violation);
+    ontario_terms(*inst_, roster_, i, a, b, out.violation);
     return out;
 }
 
@@ -341,6 +473,29 @@ Delta Evaluator::delta_cells(int first, int second, int a, int b) {
         }
     }
 
+    // Fairness: the move changes the unpopular counts of first and second, and the spread is over everyone.
+    if (fairness_on()) {
+        int u1 = first >= 0 ? unpopular_[ux(first)] : 0;
+        int u2 = second >= 0 ? unpopular_[ux(second)] : 0;
+        for (const auto& cell : cells_) {
+            const int change =
+                (unpopular(cell.d, cell.value) ? 1 : 0) - (unpopular(cell.d, roster_.get(cell.i, cell.d)) ? 1 : 0);
+            if (cell.i == first)
+                u1 += change;
+            else if (cell.i == second)
+                u2 += change;
+        }
+        out.cost += inst_->fairness_weight * (spread_with(first, u1, second, u2) - spread_);
+        auto square = [&](int i, int u) {
+            const std::int64_t f = static_cast<std::int64_t>(inst_->staff[ux(i)].fairness_coef) * u;
+            return f * f;
+        };
+        std::int64_t change = 0;
+        if (first >= 0) change += square(first, u1) - square(first, unpopular_[ux(first)]);
+        if (second >= 0) change += square(second, u2) - square(second, unpopular_[ux(second)]);
+        out.guide = inst_->fairness_weight * change / kFairnessGuideScale;
+    }
+
     auto add = [&](const Local& x, int sign) {
         out.cost += sign * x.requests;
         for (std::size_t r = 0; r < out.violation.size(); ++r) out.violation[r] += sign * x.violation[r];
@@ -413,8 +568,10 @@ void Evaluator::commit(const std::vector<Cell>& cells) {
             ++cover_count_[ux(c.d * nt + c.value)];
             if (w >= 0 && weekend_days_[ux(c.i * nw + w)]++ == 0) ++weekends_[ux(c.i)];
         }
+        unpopular_[ux(c.i)] += (unpopular(c.d, c.value) ? 1 : 0) - (unpopular(c.d, old) ? 1 : 0);
         roster_.set(c.i, c.d, c.value);
     }
+    if (fairness_on()) spread_ = spread_with(-1, 0, -1, 0);
 }
 
 Delta Evaluator::apply(const Move& m) {

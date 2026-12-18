@@ -2,8 +2,13 @@
 //
 // The same format is read by the Python package (src/shiftsched/instance.py). Days are numbered from zero and every
 // horizon starts on a Monday. Shifts and staff are stored by index; kOff stands for a day off.
+//
+// The business case (docs/plan.md section 2.4) adds two optional sections that the benchmark files do not have:
+// SECTION_SHIFT_TIMES (start time of each shift, and whether it is an unpopular shift) and SECTION_ONTARIO (the
+// weekly hours limit, the weekly rest rule and the full-time contract used to compare staff for fairness).
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -17,6 +22,8 @@ struct Shift {
     std::string id;
     int minutes = 0;
     std::vector<bool> cannot_follow;  // cannot_follow[t]: shift t may not be worked the day after this one
+    int start = -1;                   // minutes after midnight; -1 when the file gives no times
+    bool unpopular = false;           // counts towards fairness (night shifts in the business case)
 };
 
 struct Staff {
@@ -29,6 +36,14 @@ struct Staff {
     int min_consecutive_days_off = 0;
     int max_weekends = 0;
     std::vector<bool> day_off;  // per day of the horizon
+    int fairness_coef = 0;  // 100 * full-time minutes / max_minutes: scales unpopular shifts to a full-time contract
+};
+
+// Ontario hours-of-work rules (business case only; all off for the benchmark).
+struct Ontario {
+    int max_weekly_minutes = 0;  // most minutes in each Monday-Sunday week; 0 for no limit
+    bool weekly_rest = false;    // 24 hours off in each week, or 48 hours off in each block of two weeks
+    int full_time_minutes = 0;   // contract minutes of a full-time employee over the horizon; 0 turns fairness off
 };
 
 struct Request {
@@ -48,6 +63,9 @@ public:
     int horizon = 0;
     std::vector<Shift> shifts;
     std::vector<Staff> staff;
+    Ontario ontario;
+    // Points per 0.01 of fairness spread (docs/plan.md section 2.4). Not in the file: the caller sets it.
+    std::int64_t fairness_weight = 0;
 
     [[nodiscard]] int num_shifts() const { return static_cast<int>(shifts.size()); }
     [[nodiscard]] int num_staff() const { return static_cast<int>(staff.size()); }

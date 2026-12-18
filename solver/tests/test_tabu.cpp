@@ -87,5 +87,30 @@ TEST(Tabu, EachPartCanBeSwitchedOff) {
     }
 }
 
+TEST(Tabu, ChainsKeepTheScoreRightAndNeverHurtALegalStart) {
+    std::int64_t kept = 0;
+    for (std::uint64_t s = 1; s <= 5; ++s) {
+        const auto inst = test::random_instance(s, 3, 14, 3);
+        SearchOptions h;
+        h.time_limit = 60.0;
+        h.max_moves = 300;
+        const auto start = hill_climb(inst, greedy(inst), h).roster;
+        const auto b0 = evaluate(inst, start);
+        auto opt = quick(1500, s);
+        opt.chains = true;
+        opt.chain_period = 5;
+        const auto res = tabu_search(inst, start, opt);
+        kept += res.chains;
+        const auto b = evaluate(inst, res.roster);
+        EXPECT_EQ(b.cost(), res.breakdown.cost());
+        EXPECT_EQ(b.legal(), res.breakdown.legal());
+        if (b0.legal()) {
+            EXPECT_TRUE(b.legal());
+            EXPECT_LE(b.cost(), b0.cost());
+        }
+    }
+    EXPECT_GT(kept, 0);  // the chains ran and some were kept
+}
+
 }  // namespace
 }  // namespace roster

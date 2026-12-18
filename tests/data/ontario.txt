@@ -1,0 +1,39 @@
+# A hand-built business-case instance: 2 staff, 14 days (two weeks from a Monday), a day shift and a night shift.
+# Weekly hours at most 2400 minutes (5 shifts); weekly rest on; a full-time contract is 4800 minutes, so A (4800)
+# has fairness coefficient 100 and B (2400) has 200.
+SECTION_HORIZON
+14
+
+SECTION_SHIFTS
+# ShiftID, Length in mins, Shifts which cannot follow this shift | separated
+D,480,
+N,480,D
+
+SECTION_STAFF
+# ID, MaxShifts, MaxTotalMinutes, MinTotalMinutes, MaxConsecutiveShifts, MinConsecutiveShifts, MinConsecutiveDaysOff, MaxWeekends
+A,D=14|N=14,4800,0,14,1,1,2
+B,D=14|N=14,2400,0,14,1,1,2
+
+SECTION_DAYS_OFF
+# EmployeeID, DayIndexes (start at zero)
+
+SECTION_SHIFT_ON_REQUESTS
+# EmployeeID, Day, ShiftID, Weight
+
+SECTION_SHIFT_OFF_REQUESTS
+# EmployeeID, Day, ShiftID, Weight
+
+SECTION_COVER
+# Day, ShiftID, Requirement, Weight for under, Weight for over
+0,D,1,100,1
+
+SECTION_SHIFT_TIMES
+# ShiftID, Start (minutes after midnight), Unpopular (1 or 0)
+D,420,0
+N,1380,1
+
+SECTION_ONTARIO
+# Rule, Value
+MaxWeeklyMinutes,2400
+WeeklyRest,1
+FullTimeMinutes,4800

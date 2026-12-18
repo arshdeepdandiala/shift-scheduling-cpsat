@@ -1,0 +1,86 @@
+name: Business case
+
+# The M5 experiments on the synthetic fulfilment centre (scripts/business_case.py). Runs when solver, model or
+# business-case code changes on a branch named bench/m5-... (or by hand). Greedy and tabu search run on one runner,
+# CP-SAT on another; the report job writes results/m5.md, results/m5_runs.csv and results/fairness.svg and commits
+# them back to the branch, so every number there comes from a public, logged run.
+
+on:
+  push:
+    branches: ["bench/m5-**"]
+    paths:
+      - "solver/**"
+      - "src/**"
+      - "scripts/business_case.py"
+      - "data/make_warehouse.py"
+      - "data/warehouse.txt"
+      - ".github/workflows/business-case.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: business-case-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [search, cpsat]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: cmake --preset release && cmake --build --preset release
+      - name: Run
+        run: |
+          mkdir -p runs
+          cd scripts && python business_case.py run --part ${{ matrix.part }} --time 120 --seeds 5 \
+            --out ../runs/m5_${{ matrix.part }}.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: m5-${{ matrix.part }}
+          path: runs/*.csv
+          if-no-files-found: ignore
+
+  report:
+    name: tables and chart
+    needs: run
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: m5-*
+          path: runs
+          merge-multiple: true
+      - name: Write results/
+        run: |
+          cd scripts && python business_case.py report --runs ../runs --out ../results \
+            --source "From the Business case workflow, run ${{ github.run_id }} on commit ${GITHUB_SHA::7} (GitHub Actions, ubuntu-24.04, 4 cores)."
+          cat ../results/m5.md
+      - name: Commit results/ to this branch
+        if: startsWith(github.ref, 'refs/heads/bench/')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/m5.md results/m5_runs.csv results/fairness.svg
+          git diff --cached --quiet || git commit -m "Add M5 results from Business case run ${{ github.run_id }}"
+          git push origin HEAD:${{ github.ref_name }}
