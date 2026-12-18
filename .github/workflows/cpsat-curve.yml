@@ -1,0 +1,90 @@
+name: CP-SAT time curve
+
+# A rerun of the CP-SAT part of the M4 time curve (instances 20, 22 and 24 at 30 s and 600 s, 4 workers). In the first
+# Experiments run the 600 s job used up the runner's memory and GitHub lost contact with it. A second try with all six
+# runs on one runner lost it again during the 600 s runs. So each run now has a runner of its own and a 4 GB memory
+# cap, and a run that dies takes no other with it. The rows that come back are added to the committed
+# results/m4_runs.csv, and the tables and charts are rebuilt from both.
+
+on:
+  push:
+    branches: ["bench/**"]
+    paths:
+      - ".github/workflows/cpsat-curve.yml"
+      - "src/shiftsched/cpsat.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cpsat-curve-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  curve:
+    name: CP-SAT on instance ${{ matrix.instance }} at ${{ matrix.time }} s (4 workers, 4 GB cap)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        instance: [20, 22, 24]
+        time: [30, 600]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: data/curtois
+          key: curtois-${{ hashFiles('data/get_curtois.py') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: python data/get_curtois.py
+      - name: Run
+        run: |
+          mkdir -p runs
+          python scripts/run_benchmark.py --methods cpsat --workers 4 --cpsat-memory-mb 4000 \
+            --instances ${{ matrix.instance }} --time ${{ matrix.time }} \
+            --out runs/curve_cpsat_${{ matrix.instance }}_${{ matrix.time }}.csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: curve-${{ matrix.instance }}-${{ matrix.time }}
+          path: runs/
+
+  report:
+    name: Rebuild results/ from the runs that came back
+    needs: curve
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: curve-*
+          path: runs
+          merge-multiple: true
+      - name: Write results/
+        run: |
+          ls runs
+          python scripts/report.py --runs results/m4_runs.csv runs --out results \
+            --source "From the Experiments workflow, run 50188673292 on commit 72c0dad, with the CP-SAT time curve from the CP-SAT time curve workflow, run ${{ github.run_id }} on commit ${GITHUB_SHA::7} (GitHub Actions, ubuntu-24.04, 4 cores, one runner per CP-SAT run)."
+          cat results/m4.md
+      - name: Commit results/ to this branch
+        if: startsWith(github.ref, 'refs/heads/bench/')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/m4.md results/m4_runs.csv results/time_curve.svg results/ablation.svg
+          git diff --cached --quiet || git commit -m "Add the CP-SAT time curve from run ${{ github.run_id }}"
+          git push origin HEAD:${{ github.ref_name }}
