@@ -199,11 +199,17 @@ def cmd_run(args: argparse.Namespace) -> int:
         paths = make_instances(Path(tmp))
         with ThreadPoolExecutor(max_workers=args.parallel or os.cpu_count() or 1) as pool:  # one job per core
             rows = list(pool.map(lambda j: run_job(j, paths, args.roster), single))
-        plain = Path(tmp) / "plain_cpsat.xml"  # the first CP-SAT job is the plain one; its roster seeds the rules jobs
+        # The fairness CP-SAT jobs run first; the one with the lowest base cost seeds the CP-SAT jobs without a rule.
+        best, last = Path(tmp) / "best_cpsat.xml", Path(tmp) / "last_cpsat.xml"
+        best_cost = None
         for j in cp:
-            keep = plain if (j.experiment, j.mu) == ("fairness", 0) else None
-            hint = plain if j.hint and plain.exists() else None
-            rows.append(run_job(j, paths, args.roster, hint, keep))
+            keep = last if j.experiment == "fairness" else None
+            hint = best if j.hint and best.exists() else None
+            row = run_job(j, paths, args.roster, hint, keep)
+            rows.append(row)
+            if keep is not None and row["legal"] and (best_cost is None or row["base_cost"] < best_cost):
+                best_cost = row["base_cost"]
+                shutil.copyfile(last, best)
     for r in rows:
         print(
             f"{r['experiment']:9} {r['variant']:16} {r['method']:6} {r['config']:18} mu {r['mu']:>2} seed {r['seed']} "
@@ -322,32 +328,38 @@ def fairness_table(rows: list[dict]) -> list[str]:
     return out
 
 
+def bound(r: dict) -> int:
+    return round(float(r["bound"]))
+
+
 def rules_table(rows: list[dict]) -> list[str]:
-    # The best roster with every rule in is legal with any one rule taken out too, so it counts as a roster
-    # without the rule. That keeps a rule's price at zero or more; the CP-SAT runs also start from it (the plain
-    # CP-SAT roster) to look for a cheaper one. Neither cost is proven optimal, so the price is an estimate.
-    with_rule = best_run(pick(rows, experiment="fairness", mu=0))
+    """Each rule's price as a range: the best cost with every rule in minus the best without the rule.
+
+    Costs are base costs (no fairness term), so every legal warehouse roster counts, whatever its weight. The best
+    roster with every rule in is legal without any one of them, so it counts on both sides. The low ends of the
+    ranges are CP-SAT's lower bounds from the runs with no fairness term."""
+    ws = [r for r in rows if r["variant"] == "warehouse" and r["method"] != "greedy" and r["legal"]]
+    if not ws:
+        return ["No legal roster with every rule in."]
+    best_with = min(ws, key=lambda r: r["base_cost"])
+    hi_with = best_with["base_cost"]
+    plain_cp = [r for r in rows if r["variant"] == "warehouse" and r["method"] == "cpsat" and r["mu"] == 0]
+    lo_with = max((bound(r) for r in plain_cp if r["bound"]), default=0)
     out = [
-        "| Rule taken out | Best cost without it | Best cost with it | What the rule costs "
-        "| People missing without it |",
-        "|---|---:|---:|---:|---:|",
+        f"Best cost with every rule in: {hi_with:,} ({METHOD_LABEL[best_with['method']]}, "
+        f"{best_with['people_missing']} people missing), and CP-SAT proves it is at least {lo_with:,}.",
+        "",
+        "| Rule taken out | Best cost without it | CP-SAT's lower bound without it | What the rule costs |",
+        "|---|---:|---:|---:|",
     ]
     for v in VARIANTS[1:]:
-        r = best_run(pick(rows, experiment="rules", variant=v))
-        if with_rule is None:
-            out.append(f"| {RULE_LABEL[v]} | | no legal roster | | |")
-            continue
-        if r is None or r["objective"] >= with_rule["objective"]:
-            out.append(
-                f"| {RULE_LABEL[v]} | {with_rule['objective']:,} (no cheaper roster found) "
-                f"| {with_rule['objective']:,} | 0 | {with_rule['people_missing']} |"
-            )
-            continue
-        out.append(
-            f"| {RULE_LABEL[v]} | {r['objective']:,} ({METHOD_LABEL[r['method']]}) "
-            f"| {with_rule['objective']:,} ({METHOD_LABEL[with_rule['method']]}) "
-            f"| {with_rule['objective'] - r['objective']:,} | {r['people_missing']} |"
-        )
+        runs = pick(rows, experiment="rules", variant=v)
+        r = best_run(runs)
+        hi = hi_with if r is None or r["objective"] >= hi_with else r["objective"]
+        who = "the roster with every rule" if hi == hi_with else METHOD_LABEL[r["method"]]
+        lo = max((bound(x) for x in runs if x["method"] == "cpsat" and x["bound"]), default=0)
+        price_lo, price_hi = max(0, lo_with - hi), max(0, hi_with - lo)
+        out.append(f"| {RULE_LABEL[v]} | {hi:,} ({who}) | {lo:,} | {price_lo:,} to {price_hi:,} |")
     return out
 
 
@@ -469,10 +481,10 @@ def cmd_report(args: argparse.Namespace) -> int:
         "",
         "## What each labour rule costs",
         "",
-        "Best legal roster with each rule taken out against the best with every rule in, from tabu search or CP-SAT. "
-        "The roster with every rule in is legal without any one of them, so it counts on both sides and a rule's "
-        "price is never below zero; the CP-SAT runs without a rule start from the plain CP-SAT roster. Neither "
-        "cost is proven optimal, so the price is an estimate.",
+        "A rule's price is the cheapest roster with it minus the cheapest without it, in base cost (no fairness "
+        "term). Neither cheapest roster is proven, so the price is a range: the best rosters found give one end and "
+        "CP-SAT's lower bounds the other. The roster with every rule in is legal without any one of them, so it "
+        "counts on both sides, and the CP-SAT runs without a rule start from the cheapest CP-SAT roster.",
         "",
         *rules_table(rows),
         "",
