@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "shiftsched"
-version = "0.3.0"
+version = "1.0.0"
 description = "Staff rostering with labour rules: checker, CP-SAT yardstick and scripts for a C++ tabu search"
 readme = "README.md"
 license = { text = "MIT" }
