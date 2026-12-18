@@ -1,0 +1,120 @@
+name: Experiments
+
+# The M4 experiments. Runs when solver or benchmark code changes on a branch named bench/... (or by hand), splits the work across parallel jobs,
+# then writes the result tables and charts into results/ and commits them back to that branch. Every number in
+# results/ therefore comes from a public, logged run.
+
+on:
+  push:
+    branches: ["bench/**"]
+    # Report-only changes rebuild the tables locally from results/m4_runs.csv, so they don't rerun the hour of experiments.
+    paths:
+      - "solver/**"
+      - "src/**"
+      - "scripts/run_benchmark.py"
+      - "scripts/ablation.py"
+      - "scripts/benchlib.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: experiments-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Main run: 120 s per run; tabu search with 5 seeds, hill climbing and greedy with one.
+          - part: main 1-6
+            cmd: run_benchmark.py --methods tabu,hill,greedy --instances 1-6 --seeds 5 --time 120 --out runs/main_1.csv
+          - part: main 7-12
+            cmd: run_benchmark.py --methods tabu,hill,greedy --instances 7-12 --seeds 5 --time 120 --out runs/main_2.csv
+          - part: main 13-18
+            cmd: run_benchmark.py --methods tabu,hill,greedy --instances 13-18 --seeds 5 --time 120 --out runs/main_3.csv
+          - part: main 19-24
+            cmd: run_benchmark.py --methods tabu,hill,greedy --instances 19-24 --seeds 5 --time 120 --out runs/main_4.csv
+          # CP-SAT at the same 120 s: 1 worker (four runs side by side) and 4 workers (one run at a time).
+          - part: CP-SAT 1 worker
+            cmd: run_benchmark.py --methods cpsat --workers 1 --instances 1-24 --time 120 --out runs/cpsat1_all.csv
+          - part: CP-SAT 4 workers 1-8
+            cmd: run_benchmark.py --methods cpsat --workers 4 --instances 1-8 --time 120 --out runs/cpsat4_1.csv
+          - part: CP-SAT 4 workers 9-16
+            cmd: run_benchmark.py --methods cpsat --workers 4 --instances 9-16 --time 120 --out runs/cpsat4_2.csv
+          - part: CP-SAT 4 workers 17-24
+            cmd: run_benchmark.py --methods cpsat --workers 4 --instances 17-24 --time 120 --out runs/cpsat4_3.csv
+          # Time curve on three large instances: 30 s and 600 s here; the 120 s points come from the main run.
+          - part: time curve 20
+            cmd: run_benchmark.py --methods tabu --instances 20 --seeds 5 --time 30 --out runs/curve_20_30.csv && python scripts/run_benchmark.py --methods tabu --instances 20 --seeds 5 --time 600 --out runs/curve_20_600.csv
+          - part: time curve 22
+            cmd: run_benchmark.py --methods tabu --instances 22 --seeds 5 --time 30 --out runs/curve_22_30.csv && python scripts/run_benchmark.py --methods tabu --instances 22 --seeds 5 --time 600 --out runs/curve_22_600.csv
+          - part: time curve 24
+            cmd: run_benchmark.py --methods tabu --instances 24 --seeds 5 --time 30 --out runs/curve_24_30.csv && python scripts/run_benchmark.py --methods tabu --instances 24 --seeds 5 --time 600 --out runs/curve_24_600.csv
+          # Ablation on instances 7-15: each part of the search switched off in turn, 3 seeds, 120 s.
+          - part: ablation 7-9
+            cmd: ablation.py --instances 7-9 --seeds 3 --time 120 --out runs/ablation_1.csv
+          - part: ablation 10-12
+            cmd: ablation.py --instances 10-12 --seeds 3 --time 120 --out runs/ablation_2.csv
+          - part: ablation 13-15
+            cmd: ablation.py --instances 13-15 --seeds 3 --time 120 --out runs/ablation_3.csv
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: data/curtois
+          key: curtois-${{ hashFiles('data/get_curtois.py') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: python data/get_curtois.py
+      - run: cmake --preset release && cmake --build --preset release
+      - name: Run
+        run: mkdir -p runs && python scripts/${{ matrix.cmd }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runs-${{ strategy.job-index }}
+          path: runs/*.csv
+          if-no-files-found: ignore
+
+  report:
+    name: tables and charts
+    needs: run
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: runs-*
+          path: runs
+          merge-multiple: true
+      - name: Write results/
+        run: |
+          python scripts/report.py --runs runs --out results \
+            --source "From the Experiments workflow, run ${{ github.run_id }} on commit ${{ github.sha }} (GitHub Actions, ubuntu-24.04, 4 cores)."
+          cat results/m4.md
+      - name: Commit results/ to this branch
+        if: startsWith(github.ref, 'refs/heads/bench/')
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/m4.md results/m4_runs.csv results/time_curve.svg results/ablation.svg
+          git diff --cached --quiet || git commit -m "Add M4 results from Experiments run ${{ github.run_id }}"
+          git push origin HEAD:${{ github.ref_name }}
