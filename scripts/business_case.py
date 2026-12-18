@@ -7,14 +7,15 @@ Two steps, like M4:
     python scripts/business_case.py report --runs runs/m5.csv --out results/
 
 `run` makes the instances with data/make_warehouse.py (seed 1, and one copy without each labour rule), runs the
-solvers and scores every roster with the Python checker, the same way the M4 scripts do. Four experiments:
+solvers and scores every roster with the Python checker, the same way the M4 scripts do. Tabu search runs with the
+ejection chains (N6) on, unless a setting says otherwise. Five experiments:
 
   plain     greedy, tabu search and CP-SAT on the full rule set, no fairness term
+  chains    tabu search with no fairness term and the ejection chains off
   fairness  tabu search at fairness weights 0, 1, 2, 5, 10 and 20; CP-SAT at 1 and 5
-  rules     tabu search and CP-SAT with each labour rule taken out, to price the rule. CP-SAT starts from its own
-            roster with every rule in (the plain run), which is legal without the rule too, so the price can't
-            come out negative
-  guide     tabu search at weight 5 with the fairness guide turned on, without the fairness swaps, and with neither
+  rules     tabu search and CP-SAT with each labour rule taken out, to price the rule. CP-SAT starts from its
+            cheapest roster with every rule in, which is legal without the rule too
+  parts     tabu search at weight 5 without the chains, without the fairness swaps, and with the fairness guide
 
 `report` writes m5_runs.csv, m5.md (the tables) and fairness.svg (the trade-off chart) into --out.
 
@@ -36,7 +37,7 @@ import subprocess
 import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from report import FONT, GRID, SERIES, SURFACE, TEXT_2, nice_ticks, svg, text
@@ -49,7 +50,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LINE = re.compile(r"(\w+)=(\S*)")
 FAIRNESS_WEIGHTS = (0, 1, 2, 5, 10, 20)
 CPSAT_WEIGHTS = (1, 5)
-GUIDE_WEIGHT = 5
+PARTS_WEIGHT = 5
 VARIANTS = ("warehouse", "no_daily_rest", "no_weekly_hours", "no_weekly_rest")
 METHOD_LABEL = {"greedy": "greedy", "tabu": "tabu search", "cpsat": "CP-SAT"}
 RULE_LABEL = {
@@ -57,13 +58,16 @@ RULE_LABEL = {
     "no_weekly_hours": "At most 48 hours a week",
     "no_weekly_rest": "Weekly rest (24 h a week or 48 h in two)",
 }
-GUIDE_CONFIGS = {
-    "swaps, no guide (default)": (),
-    "swaps and guide": ("--fairness-guide",),
-    "guide, no swaps": ("--fairness-guide", "--no-fairness-moves"),
-    "neither": ("--no-fairness-moves",),
+# Tabu search settings for the business case. The default has the ejection chains (N6) and the fairness swaps, and
+# no fairness guide; the others take one part out or add the guide, for the ablation at weight PARTS_WEIGHT.
+PART_CONFIGS = {
+    "chains and swaps (default)": ("--chains",),
+    "no chains": (),
+    "no fairness swaps": ("--chains", "--no-fairness-moves"),
+    "fairness guide added": ("--chains", "--fairness-guide"),
 }
-DEFAULT_CONFIG = "swaps, no guide (default)"
+DEFAULT_CONFIG = "chains and swaps (default)"
+DEFAULT_ARGS = PART_CONFIGS[DEFAULT_CONFIG]
 
 
 @dataclass(frozen=True)
@@ -75,7 +79,7 @@ class Job:
     seed: int
     seconds: float
     config: str = DEFAULT_CONFIG
-    args: tuple[str, ...] = field(default_factory=tuple)
+    args: tuple[str, ...] = DEFAULT_ARGS
     workers: int = 1
     hint: bool = False  # CP-SAT only: start from the plain CP-SAT roster
 
@@ -174,13 +178,14 @@ def run_job(job: Job, paths: dict[str, Path], binary: str, hint: Path | None = N
 def jobs_for(time_limit: float, seeds: int, cpsat_workers: int) -> tuple[list[Job], list[Job]]:
     """Single-threaded jobs (greedy, tabu) and CP-SAT jobs, which run one at a time."""
     ss = range(1, seeds + 1)
-    single = [Job("plain", "warehouse", "greedy", 0, 1, time_limit)]
+    single = [Job("plain", "warehouse", "greedy", 0, 1, time_limit, "", ())]
+    single += [Job("chains", "warehouse", "tabu", 0, s, time_limit, "no chains", ()) for s in ss]
     single += [Job("fairness", "warehouse", "tabu", mu, s, time_limit) for mu in FAIRNESS_WEIGHTS for s in ss]
     single += [Job("rules", v, "tabu", 0, s, time_limit) for v in VARIANTS[1:] for s in ss]
     single += [
-        Job("guide", "warehouse", "tabu", GUIDE_WEIGHT, s, time_limit, label, extra)
-        for label, extra in GUIDE_CONFIGS.items()
-        if extra
+        Job("parts", "warehouse", "tabu", PARTS_WEIGHT, s, time_limit, label, extra)
+        for label, extra in PART_CONFIGS.items()
+        if label != DEFAULT_CONFIG
         for s in ss
     ]
     w = cpsat_workers
@@ -275,6 +280,7 @@ def plain_table(rows: list[dict]) -> list[str]:
     entries = [
         ("Greedy (one pass)", pick(rows, experiment="plain", method="greedy")),
         ("Tabu search, median of seeds", pick(rows, experiment="fairness", method="tabu", mu=0)),
+        ("Tabu search without the chains (N6)", pick(rows, experiment="chains")),
         ("CP-SAT", pick(rows, experiment="fairness", method="cpsat", mu=0)),
     ]
     for label, runs in entries:
@@ -363,17 +369,17 @@ def rules_table(rows: list[dict]) -> list[str]:
     return out
 
 
-def guide_table(rows: list[dict]) -> list[str]:
+def parts_table(rows: list[dict]) -> list[str]:
     out = [
-        f"| Tabu search at weight {GUIDE_WEIGHT} | Runs legal | Median total cost | Median spread (shifts) "
+        f"| Tabu search at weight {PARTS_WEIGHT} | Runs legal | Median total cost | Median spread (shifts) "
         "| Median people missing |",
         "|---|---|---:|---:|---:|",
     ]
-    for label in GUIDE_CONFIGS:
+    for label in PART_CONFIGS:
         if label == DEFAULT_CONFIG:
-            runs = pick(rows, experiment="fairness", method="tabu", mu=GUIDE_WEIGHT)
+            runs = pick(rows, experiment="fairness", method="tabu", mu=PARTS_WEIGHT)
         else:
-            runs = pick(rows, experiment="guide", config=label)
+            runs = pick(rows, experiment="parts", config=label)
         ok = [r for r in runs if r["legal"]]
         if not runs:
             continue
@@ -488,9 +494,9 @@ def cmd_report(args: argparse.Namespace) -> int:
         "",
         *rules_table(rows),
         "",
-        "## The fairness guide and swaps",
+        "## The parts of the search",
         "",
-        *guide_table(rows),
+        *parts_table(rows),
         "",
     ]
     (args.out / "m5.md").write_text("\n".join(lines))

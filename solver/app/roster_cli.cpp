@@ -4,12 +4,12 @@
 //   roster evaluate <instance.txt> <roster.xml> [--fairness MU]
 //   roster solve    <instance.txt> [--method greedy|hill|tabu] [--time 10] [--seed 1] [--out roster.xml]
 //                   [--history history.csv] [--no-blocks] [--no-pairs] [--no-replans] [--fixed-penalties]
-//                   [--fairness-guide] [--no-fairness-moves]
+//                   [--fairness-guide] [--no-fairness-moves] [--chains]
 //                   [--no-restarts] [--fairness MU]
 //                   [--set name=value ...]   tabu parameters: candidates, focus_days, share_change, share_pair,
 //                                            share_swap, share_repair, tenure_min, tenure_max, tenure_add,
 //                                            penalty_period, penalty_step, stall_limit, replan_staff,
-//                                            replan_share, kick_size
+//                                            replan_share, kick_size, chain_depth, chain_period
 //
 // The --no-... switches turn off one part of the tabu search each, for the ablation study; --fairness-guide turns on
 // the fairness guide, which is off by default (docs/plan.md section 2.4). --fairness sets the weight
@@ -41,7 +41,7 @@ int usage() {
                  "  roster evaluate <instance.txt> <roster.xml> [--fairness MU]\n"
                  "  roster solve <instance.txt> [--method greedy|hill|tabu] [--time SECONDS] [--seed N] [--out FILE]\n"
                  "               [--history FILE] [--no-blocks] [--no-pairs] [--no-replans] [--fixed-penalties] "
-                 "[--fairness-guide] [--no-fairness-moves] "
+                 "[--fairness-guide] [--no-fairness-moves] [--chains] "
                  "[--no-restarts] [--fairness MU] [--set NAME=VALUE]\n";
     return 2;
 }
@@ -85,6 +85,10 @@ bool set_param(roster::TabuOptions& t, const std::string& kv) {
         t.stall_limit = std::stoll(v);
     else if (name == "replan_staff")
         t.replan_staff = std::stoi(v);
+    else if (name == "chain_depth")
+        t.chain_depth = std::stoi(v);
+    else if (name == "chain_period")
+        t.chain_period = std::stoi(v);
     else if (name == "replan_share")
         t.replan_share = std::stod(v);
     else if (name == "kick_size")
@@ -140,6 +144,10 @@ int main(int argc, char** argv) {
                     tabu.pair_moves = false;
                     continue;
                 }
+                if (a == "--chains") {
+                    tabu.chains = true;
+                    continue;
+                }
                 if (a == "--no-replans") {
                     tabu.replans = false;
                     continue;
@@ -184,6 +192,8 @@ int main(int argc, char** argv) {
                 const auto res = roster::tabu_search(inst, roster::greedy(inst), tabu);
                 result = res.roster;
                 moves = res.moves;
+                std::cerr << "tabu: iterations=" << res.iterations << " replans=" << res.replans
+                          << " chains=" << res.chains << "\n";
                 if (!history.empty()) {
                     std::ofstream h(history);
                     h << "seconds,iteration,cost\n";

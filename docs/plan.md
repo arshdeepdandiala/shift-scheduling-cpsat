@@ -184,11 +184,14 @@ reported roster is scored again by the Python checker.
 | N3 block swap | Two employees exchange assignments over $k$ consecutive days, $k \in \{2,\dots,7\}$ | Moves whole runs; single-cell moves cannot repair run-length rules without passing through worse rosters |
 | N4 pair | One employee's shift moves to another day within a week (aimed at a short or over-full shift; a short shift is offered only to staff allowed to work that shift type) | Changes cover while keeping the employee's minutes and shift counts, which N1 alone breaks |
 | N5 ruin and recreate | Clear one to three employees' rows, then re-plan each whole row by dynamic programming with the others fixed | Large moves the single-cell moves cannot reach; see below |
+| N6 ejection chain (business case, `--chains`) | A short shift is taken by one employee, who gives up another shift or a whole other weekend; whatever is now short is taken by the next, up to four employees. Every link keeps a legal roster legal, and the chain is kept only if it lowers the score. Also run from the best roster before each restart | Added in M5: on the warehouse every employee near an open shift was at a limit (minutes, two weekends, rest), so filling it needs work to move along several people |
 
 N1, N2 and N3 are cover-neutral or cover-breaking in a way that fights the minutes rule: an employee whose minutes
 are near the minimum cannot drop a shift on a full day without breaking it. N4 and N5 were added in M3 after the
 first benchmark run showed the search stuck with N1–N3 alone (average gap 43% on instances 1–12 at 5 s, three
-instances with no legal roster at 20 s).
+instances with no legal roster at 20 s). N6 was added in M5, after the business case showed tabu search leaving one to three
+people missing where CP-SAT found a roster with nobody missing. It is off by default so the M4 benchmark results
+still reproduce from the code; the M5 results measure it with and without.
 
 **Re-planning one employee (N5).** With every other row fixed, an employee's cost is a sum over days (the change in
 cover cost from adding them to a cell, plus their requests), and their hard rules can be tracked day by day: the shift

@@ -8,7 +8,7 @@ name: CP-SAT time curve
 
 on:
   push:
-    branches: ["bench/**"]
+    branches: ["bench/cpsat-curve**"]
     paths:
       - ".github/workflows/cpsat-curve.yml"
       - "src/shiftsched/cpsat.py"
