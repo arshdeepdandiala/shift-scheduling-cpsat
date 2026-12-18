@@ -8,34 +8,34 @@
 <text x="207.2" y="64.0" font-size="12" fill="#191919" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">CP-SAT, same time</text>
 <line x1="76" x2="696" y1="384.0" y2="384.0" stroke="#e3e3e3"/>
 <text x="70.0" y="388.0" font-size="10" fill="#666666" text-anchor="end" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">0</text>
-<line x1="76" x2="696" y1="274.7" y2="274.7" stroke="#e3e3e3"/>
-<text x="70.0" y="278.7" font-size="10" fill="#666666" text-anchor="end" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">5,000</text>
-<line x1="76" x2="696" y1="165.3" y2="165.3" stroke="#e3e3e3"/>
-<text x="70.0" y="169.3" font-size="10" fill="#666666" text-anchor="end" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">10,000</text>
+<line x1="76" x2="696" y1="253.7" y2="253.7" stroke="#e3e3e3"/>
+<text x="70.0" y="257.7" font-size="10" fill="#666666" text-anchor="end" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">5,000</text>
+<line x1="76" x2="696" y1="123.5" y2="123.5" stroke="#e3e3e3"/>
+<text x="70.0" y="127.5" font-size="10" fill="#666666" text-anchor="end" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">10,000</text>
 <text x="76.0" y="400.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">0</text>
-<text x="263.9" y="400.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">5</text>
-<text x="451.8" y="400.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">10</text>
-<text x="639.6" y="400.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">15</text>
+<text x="232.6" y="400.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">5</text>
+<text x="389.1" y="400.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">10</text>
+<text x="545.7" y="400.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">15</text>
 <line x1="76" x2="696" y1="384" y2="384" stroke="#666666"/>
 <text x="386.0" y="426.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Spread of unpopular shifts between staff (shifts, full-time scale)</text>
 <text transform="translate(16,238.0) rotate(-90)" font-size="12" fill="#666666" text-anchor="middle" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">Cost without the fairness term (points)</text>
-<polyline points="263.9,202.3 301.5,267.5 301.5,266.1 339.0,286.7 414.2,311.0 564.5,334.4" fill="none" stroke="#257de0" stroke-width="2"/>
-<circle cx="263.9" cy="202.3" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="271.9" y="194.3" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 20</text>
-<circle cx="301.5" cy="267.5" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="309.5" y="259.5" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 5</text>
-<circle cx="301.5" cy="266.1" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="309.5" y="258.1" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 10</text>
-<circle cx="339.0" cy="286.7" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="347.0" y="278.7" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 2</text>
-<circle cx="414.2" cy="311.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="422.2" y="303.0" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 1</text>
-<circle cx="564.5" cy="334.4" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="572.5" y="326.4" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 0</text>
-<circle cx="376.6" cy="118.5" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
-<text x="384.6" y="110.5" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 5</text>
-<circle cx="489.3" cy="182.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
-<text x="497.3" y="174.2" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 1</text>
-<circle cx="639.6" cy="379.8" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
-<text x="647.6" y="371.8" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 0</text>
+<polyline points="326.5,295.9 326.5,298.8 326.5,273.0 483.1,322.5 483.1,324.3 545.7,324.9" fill="none" stroke="#257de0" stroke-width="2"/>
+<circle cx="326.5" cy="295.9" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="334.5" y="287.9" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 5</text>
+<circle cx="326.5" cy="298.8" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="334.5" y="290.8" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 10</text>
+<circle cx="326.5" cy="273.0" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="334.5" y="265.0" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 20</text>
+<circle cx="483.1" cy="322.5" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="491.1" y="314.5" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 1</text>
+<circle cx="483.1" cy="324.3" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="491.1" y="316.3" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 2</text>
+<circle cx="545.7" cy="324.9" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="553.7" y="316.9" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 0</text>
+<circle cx="357.8" cy="171.2" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="365.8" y="163.2" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 5</text>
+<circle cx="420.4" cy="380.1" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="428.4" y="372.1" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 1</text>
+<circle cx="639.6" cy="118.5" r="5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="647.6" y="110.5" font-size="10" fill="#666666" text-anchor="start" font-weight="normal" style="font-family:system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">weight 0</text>
 </svg>
