@@ -140,9 +140,11 @@ one shift of spread costs as much as one missing person. Sweeping $\mu$ traces t
 spread). CP-SAT solves the same objective, with the spread as max and min equalities, as a check on the curve.
 
 The spread only moves when the employee at the top or bottom changes, so most moves that even out unpopular shifts
-score zero on it and the tabu search cannot see them. Two additions handle that, both measured in the M5 results with
-each switched off: a guide term $\mu \sum_i (c_i u_i)^2 / 10^4$ added to each move's value but never to the cost, and
-a share of candidate moves (10%) that swap one day between an employee near the top and one near the bottom.
+score zero on it and the tabu search cannot see them. Two additions were built for that: a share of candidate moves
+(10%) that swap one day between an employee near the top and one near the bottom, and a guide term
+$\mu \sum_i (c_i u_i)^2 / 10^4$ added to each move's value but never to the cost. The first full M5 run (3 seeds,
+weight 5) found the guide made results worse, so it is off by default (`--fairness-guide` turns it on). That default
+was picked from the same ablation the M5 results report, so the ablation is measured again with fresh seeds.
 
 ## 3. Approach and why
 

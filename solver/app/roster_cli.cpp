@@ -4,14 +4,15 @@
 //   roster evaluate <instance.txt> <roster.xml> [--fairness MU]
 //   roster solve    <instance.txt> [--method greedy|hill|tabu] [--time 10] [--seed 1] [--out roster.xml]
 //                   [--history history.csv] [--no-blocks] [--no-pairs] [--no-replans] [--fixed-penalties]
-//                   [--no-fairness-guide] [--no-fairness-moves]
+//                   [--fairness-guide] [--no-fairness-moves]
 //                   [--no-restarts] [--fairness MU]
 //                   [--set name=value ...]   tabu parameters: candidates, focus_days, share_change, share_pair,
 //                                            share_swap, share_repair, tenure_min, tenure_max, tenure_add,
 //                                            penalty_period, penalty_step, stall_limit, replan_staff,
 //                                            replan_share, kick_size
 //
-// The --no-... switches turn off one part of the tabu search each, for the ablation study. --fairness sets the weight
+// The --no-... switches turn off one part of the tabu search each, for the ablation study; --fairness-guide turns on
+// the fairness guide, which is off by default (docs/plan.md section 2.4). --fairness sets the weight
 // of the fairness spread on a business-case instance (points per 0.01 unpopular shifts; docs/plan.md section 2.4).
 //
 // `solve` prints one summary line of key=value pairs (read by scripts/) and then the score breakdown.
@@ -40,7 +41,7 @@ int usage() {
                  "  roster evaluate <instance.txt> <roster.xml> [--fairness MU]\n"
                  "  roster solve <instance.txt> [--method greedy|hill|tabu] [--time SECONDS] [--seed N] [--out FILE]\n"
                  "               [--history FILE] [--no-blocks] [--no-pairs] [--no-replans] [--fixed-penalties] "
-                 "[--no-fairness-guide] [--no-fairness-moves] "
+                 "[--fairness-guide] [--no-fairness-moves] "
                  "[--no-restarts] [--fairness MU] [--set NAME=VALUE]\n";
     return 2;
 }
@@ -127,8 +128,8 @@ int main(int argc, char** argv) {
                     tabu.block_moves = false;
                     continue;
                 }
-                if (a == "--no-fairness-guide") {
-                    tabu.fairness_guide = false;
+                if (a == "--fairness-guide") {
+                    tabu.fairness_guide = true;
                     continue;
                 }
                 if (a == "--no-fairness-moves") {

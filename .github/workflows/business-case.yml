@@ -44,7 +44,7 @@ jobs:
       - name: Run
         run: |
           mkdir -p runs
-          cd scripts && python business_case.py run --part ${{ matrix.part }} --time 120 --seeds 3 \
+          cd scripts && python business_case.py run --part ${{ matrix.part }} --time 120 --seeds 5 \
             --out ../runs/m5_${{ matrix.part }}.csv
       - uses: actions/upload-artifact@v4
         if: always()

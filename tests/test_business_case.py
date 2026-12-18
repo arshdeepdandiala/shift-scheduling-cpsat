@@ -114,3 +114,19 @@ def test_cpsat_keeps_the_weekly_rules_and_matches_the_checker(ontario):
     assert res.feasible and res.status == "optimal"
     assert weekly(res.report) == []
     assert res.report.objective == check(inst, res.roster, 1).objective
+
+
+def test_cpsat_cli_starts_from_a_hint_and_never_does_worse(ontario, tmp_path, capsys):
+    pytest.importorskip("ortools")
+    from shiftsched.cli import main
+    from shiftsched.roster import write_roster_xml
+
+    hint = roster("D D D D D - - D D D D D - -")
+    assert check(ontario, hint, 1).feasible
+    write_roster_xml(hint, tmp_path / "hint.xml", ontario.name)
+    args = ["cpsat", "--instance", str(HERE / "data" / "ontario.txt"), "--time", "5", "--workers", "1"]
+    rc = main([*args, "--fairness", "1", "--hint", str(tmp_path / "hint.xml"), "--out", str(tmp_path / "out.xml")])
+    assert rc == 0
+    first = capsys.readouterr().out.splitlines()[0]
+    objective = int(first.split("objective=")[1].split()[0])
+    assert objective <= check(ontario, hint, 1).objective

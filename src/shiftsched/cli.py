@@ -28,6 +28,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--workers", type=int, default=4, help="CP-SAT search workers")
     s.add_argument("--seed", type=int, default=0)
     s.add_argument("--fairness", type=int, default=0, help="weight per 0.01 unpopular shifts of spread (business case)")
+    s.add_argument("--hint", help="a roster in the benchmark's XML format to start the search from")
     s.add_argument("--out", help="write the roster here in the benchmark's XML format")
     args = p.parse_args(argv)
 
@@ -42,7 +43,10 @@ def main(argv: list[str] | None = None) -> int:
         from shiftsched.cpsat import solve_cpsat  # imported here so `check` works without loading OR-Tools
 
         inst = read_instance(args.instance)
-        res = solve_cpsat(inst, time_limit=args.time, workers=args.workers, seed=args.seed, fairness=args.fairness)
+        hint = read_roster_xml(args.hint, inst) if args.hint else None
+        res = solve_cpsat(
+            inst, time_limit=args.time, workers=args.workers, seed=args.seed, fairness=args.fairness, hint=hint
+        )
         objective = "" if res.objective is None else res.objective
         bound = "" if res.bound is None else round(res.bound)
         print(

@@ -2,7 +2,7 @@
 
 Two steps, like M4:
 
-    python scripts/business_case.py run --time 120 --seeds 3 --out runs/m5.csv
+    python scripts/business_case.py run --time 120 --seeds 5 --out runs/m5.csv
     python scripts/business_case.py run --part cpsat ...      (or --part search: the CI workflow runs the two apart)
     python scripts/business_case.py report --runs runs/m5.csv --out results/
 
@@ -11,8 +11,10 @@ solvers and scores every roster with the Python checker, the same way the M4 scr
 
   plain     greedy, tabu search and CP-SAT on the full rule set, no fairness term
   fairness  tabu search at fairness weights 0, 1, 2, 5, 10 and 20; CP-SAT at 1 and 5
-  rules     tabu search and CP-SAT with each labour rule taken out, to price the rule
-  guide     tabu search at weight 5 without the fairness guide, without the fairness swaps, and without both
+  rules     tabu search and CP-SAT with each labour rule taken out, to price the rule. CP-SAT starts from its own
+            roster with every rule in (the plain run), which is legal without the rule too, so the price can't
+            come out negative
+  guide     tabu search at weight 5 with the fairness guide turned on, without the fairness swaps, and with neither
 
 `report` writes m5_runs.csv, m5.md (the tables) and fairness.svg (the trade-off chart) into --out.
 
@@ -28,6 +30,7 @@ import csv
 import importlib.util
 import os
 import re
+import shutil
 import statistics
 import subprocess
 import sys
@@ -55,11 +58,12 @@ RULE_LABEL = {
     "no_weekly_rest": "Weekly rest (24 h a week or 48 h in two)",
 }
 GUIDE_CONFIGS = {
-    "full search": (),
-    "no fairness guide": ("--no-fairness-guide",),
-    "no fairness swaps": ("--no-fairness-moves",),
-    "neither": ("--no-fairness-guide", "--no-fairness-moves"),
+    "swaps, no guide (default)": (),
+    "swaps and guide": ("--fairness-guide",),
+    "guide, no swaps": ("--fairness-guide", "--no-fairness-moves"),
+    "neither": ("--no-fairness-moves",),
 }
+DEFAULT_CONFIG = "swaps, no guide (default)"
 
 
 @dataclass(frozen=True)
@@ -70,9 +74,10 @@ class Job:
     mu: int
     seed: int
     seconds: float
-    config: str = "full search"
+    config: str = DEFAULT_CONFIG
     args: tuple[str, ...] = field(default_factory=tuple)
     workers: int = 1
+    hint: bool = False  # CP-SAT only: start from the plain CP-SAT roster
 
 
 def make_instances(folder: Path) -> dict[str, Path]:
@@ -104,13 +109,16 @@ def requests_broken(inst: Instance, roster: Roster) -> int:
     return on + off
 
 
-def run_job(job: Job, paths: dict[str, Path], binary: str) -> dict:
+def run_job(job: Job, paths: dict[str, Path], binary: str, hint: Path | None = None, keep: Path | None = None) -> dict:
+    """Run one job. `hint` is a roster for CP-SAT to start from; `keep` is where to copy the roster it finds."""
     inst_path = paths[job.variant]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "roster.xml"
         if job.method == "cpsat":
             cmd = ["shiftsched", "cpsat", "--instance", str(inst_path), "--time", str(job.seconds)]
             cmd += ["--workers", str(job.workers), "--seed", str(job.seed), "--fairness", str(job.mu)]
+            if hint is not None:
+                cmd += ["--hint", str(hint)]
         else:
             cmd = [binary, "solve", str(inst_path), "--method", job.method, "--time", str(job.seconds)]
             cmd += ["--seed", str(job.seed), "--fairness", str(job.mu), *job.args]
@@ -125,6 +133,7 @@ def run_job(job: Job, paths: dict[str, Path], binary: str) -> dict:
             "seed": job.seed,
             "time_limit": job.seconds,
             "workers": job.workers,
+            "hinted": int(hint is not None),
             "objective": "",
             "base_cost": "",
             "legal": 0,
@@ -138,6 +147,8 @@ def run_job(job: Job, paths: dict[str, Path], binary: str) -> dict:
             "scores_match": "",
         }
         if out.exists():
+            if keep is not None:
+                shutil.copyfile(out, keep)
             inst = read_instance(inst_path)
             roster = read_roster_xml(out, inst)
             rep = check(inst, roster, job.mu)
@@ -172,8 +183,9 @@ def jobs_for(time_limit: float, seeds: int, cpsat_workers: int) -> tuple[list[Jo
         if extra
         for s in ss
     ]
-    cp = [Job("fairness", "warehouse", "cpsat", mu, 0, time_limit, workers=cpsat_workers) for mu in (0, *CPSAT_WEIGHTS)]
-    cp += [Job("rules", v, "cpsat", 0, 0, time_limit, workers=cpsat_workers) for v in VARIANTS[1:]]
+    w = cpsat_workers
+    cp = [Job("fairness", "warehouse", "cpsat", mu, 0, time_limit, "", workers=w) for mu in (0, *CPSAT_WEIGHTS)]
+    cp += [Job("rules", v, "cpsat", 0, 0, time_limit, "", workers=w, hint=True) for v in VARIANTS[1:]]
     return single, cp
 
 
@@ -187,7 +199,11 @@ def cmd_run(args: argparse.Namespace) -> int:
         paths = make_instances(Path(tmp))
         with ThreadPoolExecutor(max_workers=args.parallel or os.cpu_count() or 1) as pool:  # one job per core
             rows = list(pool.map(lambda j: run_job(j, paths, args.roster), single))
-        rows += [run_job(j, paths, args.roster) for j in cp]
+        plain = Path(tmp) / "plain_cpsat.xml"  # the first CP-SAT job is the plain one; its roster seeds the rules jobs
+        for j in cp:
+            keep = plain if (j.experiment, j.mu) == ("fairness", 0) else None
+            hint = plain if j.hint and plain.exists() else None
+            rows.append(run_job(j, paths, args.roster, hint, keep))
     for r in rows:
         print(
             f"{r['experiment']:9} {r['variant']:16} {r['method']:6} {r['config']:18} mu {r['mu']:>2} seed {r['seed']} "
@@ -307,25 +323,30 @@ def fairness_table(rows: list[dict]) -> list[str]:
 
 
 def rules_table(rows: list[dict]) -> list[str]:
-    base = {
-        "tabu": best_run(pick(rows, experiment="fairness", method="tabu", mu=0)),
-        "cpsat": best_run(pick(rows, experiment="fairness", method="cpsat", mu=0)),
-    }
+    # The best roster with every rule in is legal with any one rule taken out too, so it counts as a roster
+    # without the rule. That keeps a rule's price at zero or more; the CP-SAT runs also start from it (the plain
+    # CP-SAT roster) to look for a cheaper one. Neither cost is proven optimal, so the price is an estimate.
+    with_rule = best_run(pick(rows, experiment="fairness", mu=0))
     out = [
         "| Rule taken out | Best cost without it | Best cost with it | What the rule costs "
         "| People missing without it |",
         "|---|---:|---:|---:|---:|",
     ]
-    with_rule = min((r for r in base.values() if r), key=lambda r: r["objective"], default=None)
     for v in VARIANTS[1:]:
-        runs = pick(rows, experiment="rules", variant=v)
-        r = best_run(runs)
-        if r is None or with_rule is None:
-            out.append(f"| {RULE_LABEL[v]} | no legal roster | | | |")
+        r = best_run(pick(rows, experiment="rules", variant=v))
+        if with_rule is None:
+            out.append(f"| {RULE_LABEL[v]} | | no legal roster | | |")
+            continue
+        if r is None or r["objective"] >= with_rule["objective"]:
+            out.append(
+                f"| {RULE_LABEL[v]} | {with_rule['objective']:,} (no cheaper roster found) "
+                f"| {with_rule['objective']:,} | 0 | {with_rule['people_missing']} |"
+            )
             continue
         out.append(
             f"| {RULE_LABEL[v]} | {r['objective']:,} ({METHOD_LABEL[r['method']]}) "
-            f"| {with_rule['objective']:,} | {with_rule['objective'] - r['objective']:,} | {r['people_missing']} |"
+            f"| {with_rule['objective']:,} ({METHOD_LABEL[with_rule['method']]}) "
+            f"| {with_rule['objective'] - r['objective']:,} | {r['people_missing']} |"
         )
     return out
 
@@ -337,7 +358,7 @@ def guide_table(rows: list[dict]) -> list[str]:
         "|---|---|---:|---:|---:|",
     ]
     for label in GUIDE_CONFIGS:
-        if label == "full search":
+        if label == DEFAULT_CONFIG:
             runs = pick(rows, experiment="fairness", method="tabu", mu=GUIDE_WEIGHT)
         else:
             runs = pick(rows, experiment="guide", config=label)
@@ -448,7 +469,10 @@ def cmd_report(args: argparse.Namespace) -> int:
         "",
         "## What each labour rule costs",
         "",
-        "Best legal roster with each rule taken out, from tabu search or CP-SAT, against the best with every rule in.",
+        "Best legal roster with each rule taken out against the best with every rule in, from tabu search or CP-SAT. "
+        "The roster with every rule in is legal without any one of them, so it counts on both sides and a rule's "
+        "price is never below zero; the CP-SAT runs without a rule start from the plain CP-SAT roster. Neither "
+        "cost is proven optimal, so the price is an estimate.",
         "",
         *rules_table(rows),
         "",
@@ -468,7 +492,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="command", required=True)
     r = sub.add_parser("run", help="run the experiments and write one CSV")
     r.add_argument("--time", type=float, default=120.0)
-    r.add_argument("--seeds", type=int, default=3)
+    r.add_argument("--seeds", type=int, default=5)
     r.add_argument("--cpsat-workers", type=int, default=4)
     r.add_argument("--part", choices=("all", "search", "cpsat"), default="all", help="greedy and tabu, CP-SAT, or both")
     r.add_argument("--parallel", type=int, help="single-threaded jobs at once (default: one per core)")

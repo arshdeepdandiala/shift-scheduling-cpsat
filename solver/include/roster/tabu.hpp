@@ -53,8 +53,8 @@ struct TabuOptions {
     bool replans = true;
     bool adaptive_penalties = true;
     bool restarts = true;
-    bool fairness_guide = true;  // add Delta::guide to each move's value (business case only)
-    bool fairness_moves = true;  // draw share_fair of the candidates with fair_move() (business case only)
+    bool fairness_guide = false;  // add Delta::guide to each move's value (business case only)
+    bool fairness_moves = true;   // draw share_fair of the candidates with fair_move() (business case only)
 };
 
 struct HistoryPoint {
