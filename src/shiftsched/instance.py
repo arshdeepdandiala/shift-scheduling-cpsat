@@ -4,6 +4,9 @@ The format is described at schedulingbenchmarks.org (Nurse Rostering Instances 1
 SECTION_HORIZON, SECTION_SHIFTS, SECTION_STAFF, SECTION_DAYS_OFF, SECTION_SHIFT_ON_REQUESTS,
 SECTION_SHIFT_OFF_REQUESTS and SECTION_COVER. Lines starting with # are comments. Every horizon starts on a Monday
 and days are numbered from zero.
+
+The business case (docs/plan.md section 2.4) adds two optional sections: SECTION_SHIFT_TIMES (ShiftID, start minute
+after midnight, 1 if unpopular) and SECTION_ONTARIO (MaxWeeklyMinutes, WeeklyRest and FullTimeMinutes, one per line).
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ SECTIONS = (
     "SECTION_SHIFT_OFF_REQUESTS",
     "SECTION_COVER",
 )
+OPTIONAL_SECTIONS = ("SECTION_SHIFT_TIMES", "SECTION_ONTARIO")
 
 
 @dataclass(frozen=True)
@@ -29,6 +33,8 @@ class Shift:
     id: str
     minutes: int
     cannot_follow: frozenset[str]
+    start: int | None = None  # minutes after midnight (business case only)
+    unpopular: bool = False  # counts towards fairness (business case only)
 
 
 @dataclass(frozen=True)
@@ -74,6 +80,16 @@ class Instance:
     on_requests: list[Request] = field(default_factory=list)
     off_requests: list[Request] = field(default_factory=list)
     cover: dict[tuple[int, str], Cover] = field(default_factory=dict)
+    # Ontario rules (business case only; all off for the benchmark).
+    max_weekly_minutes: int = 0  # most minutes in each Monday-Sunday week; 0 for no limit
+    weekly_rest: bool = False  # 24 hours off in each week, or 48 hours off in each block of two weeks
+    full_time_minutes: int = 0  # contract minutes of a full-time employee over the horizon; 0 turns fairness off
+
+    def fairness_coef(self, s: Staff) -> int:
+        """100 * full-time minutes / the employee's most minutes, rounded half up: scales to a full-time contract."""
+        if self.full_time_minutes <= 0 or s.max_minutes <= 0:
+            return 0
+        return (200 * self.full_time_minutes + s.max_minutes) // (2 * s.max_minutes)
 
     @property
     def weekends(self) -> list[tuple[int, ...]]:
@@ -95,7 +111,7 @@ def _sections(text: str) -> dict[str, list[str]]:
         if not line or line.startswith("#"):
             continue
         if line.startswith("SECTION_"):
-            if line not in SECTIONS:
+            if line not in SECTIONS and line not in OPTIONAL_SECTIONS:
                 raise ValueError(f"unknown section {line!r}")
             current = line
             out[current] = []
@@ -170,6 +186,23 @@ def parse_instance(text: str, name: str = "instance") -> Instance:
             raise ValueError(f"cover for unknown shift: {line!r}")
         cover[(int(day), shift)] = Cover(int(req), int(under), int(over))
 
+    for line in sec.get("SECTION_SHIFT_TIMES", []):
+        sid, start, unpopular = _fields(line, 3)
+        if sid not in shifts:
+            raise ValueError(f"time for unknown shift: {line!r}")
+        if not 0 <= int(start) < 1440:
+            raise ValueError(f"shift start must be in [0, 1440): {line!r}")
+        old = shifts[sid]
+        shifts[sid] = Shift(old.id, old.minutes, old.cannot_follow, int(start), int(unpopular) != 0)
+    rules = {"MaxWeeklyMinutes": 0, "WeeklyRest": 0, "FullTimeMinutes": 0}
+    for line in sec.get("SECTION_ONTARIO", []):
+        key, value = _fields(line, 2)
+        if key not in rules:
+            raise ValueError(f"unknown Ontario rule: {line!r}")
+        rules[key] = int(value)
+    if rules["WeeklyRest"] and any(s.start is None for s in shifts.values()):
+        raise ValueError("WeeklyRest needs a start time for every shift")
+
     return Instance(
         name=name,
         horizon=horizon,
@@ -179,6 +212,9 @@ def parse_instance(text: str, name: str = "instance") -> Instance:
         on_requests=requests(sec["SECTION_SHIFT_ON_REQUESTS"]),
         off_requests=requests(sec["SECTION_SHIFT_OFF_REQUESTS"]),
         cover=cover,
+        max_weekly_minutes=rules["MaxWeeklyMinutes"],
+        weekly_rest=bool(rules["WeeklyRest"]),
+        full_time_minutes=rules["FullTimeMinutes"],
     )
 
 

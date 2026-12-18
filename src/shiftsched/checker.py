@@ -7,6 +7,13 @@ Boundary rules follow the benchmark's format guide:
 - minimum consecutive shifts: an unlimited run of shifts lies before and after the horizon, so a run of shifts that
   touches either end of the horizon is never too short;
 - minimum consecutive days off: an unlimited run of days off lies before and after the horizon, likewise.
+
+Business case (docs/plan.md section 2.4), only when the instance has the Ontario sections:
+- weekly hours: minutes in each Monday-Sunday week, each shift counted on the day it starts;
+- weekly rest: in each block of two weeks, 24 hours off inside each week or 48 hours off inside the block (a last
+  block of one week needs its 24 hours); time outside the horizon does not count as time off;
+- fairness: the spread of unpopular shifts (nights, and any shift on a Saturday or Sunday) scaled to a full-time
+  contract, in 0.01 shifts; `fairness` is the weight per unit and is added to the objective.
 """
 
 from __future__ import annotations
@@ -23,11 +30,18 @@ class CheckReport:
     off_requests: int = 0
     under_cover: int = 0
     over_cover: int = 0
+    spread: int = 0  # fairness spread in 0.01 unpopular shifts (business case)
+    fairness: int = 0  # fairness weight * spread
     violations: list[str] = field(default_factory=list)
 
     @property
-    def objective(self) -> int:
+    def base_cost(self) -> int:
+        """The benchmark cost, without the fairness term."""
         return self.on_requests + self.off_requests + self.under_cover + self.over_cover
+
+    @property
+    def objective(self) -> int:
+        return self.base_cost + self.fairness
 
     @property
     def feasible(self) -> bool:
@@ -38,6 +52,7 @@ class CheckReport:
         return (
             f"objective {self.objective} [{status}]: on requests {self.on_requests}, off requests "
             f"{self.off_requests}, under cover {self.under_cover}, over cover {self.over_cover}"
+            + (f", fairness {self.fairness} (spread {self.spread})" if self.fairness or self.spread else "")
         )
 
 
@@ -52,7 +67,47 @@ def _runs(flags: list[bool]) -> list[tuple[int, int, bool]]:
     return out
 
 
-def check(instance: Instance, roster: Roster) -> CheckReport:
+def _longest_off(intervals: list[tuple[int, int]], lo: int, hi: int) -> int:
+    """Longest stretch inside [lo, hi) that no work interval covers."""
+    best, at = 0, lo
+    for start, end in sorted(intervals):
+        if end <= lo or start >= hi:
+            continue
+        best = max(best, min(start, hi) - at)
+        at = max(at, end)
+    return max(best, hi - at)
+
+
+def _ontario(instance: Instance, sid: str, row: list[str | None], v: list[str]) -> None:
+    h = instance.horizon
+    weeks = (h + 6) // 7
+    limit = instance.max_weekly_minutes
+    if limit:
+        for w in range(weeks):
+            minutes = sum(instance.shifts[x].minutes for x in row[7 * w : 7 * w + 7] if x is not None)
+            if minutes > limit:
+                v.append(f"{sid}: {minutes} minutes in week {w + 1}, most is {limit}")
+    if instance.weekly_rest:
+        work = []
+        for d, x in enumerate(row):
+            if x is not None:
+                start = 1440 * d + instance.shifts[x].start
+                work.append((start, start + instance.shifts[x].minutes))
+        end = 1440 * h
+        week = 7 * 1440
+        for k in range(0, weeks, 2):
+            lo1, hi1 = k * week, min((k + 1) * week, end)
+            first = _longest_off(work, lo1, hi1) >= 1440
+            if hi1 >= end:
+                ok = first
+            else:
+                hi2 = min(hi1 + week, end)
+                ok = (first and _longest_off(work, hi1, hi2) >= 1440) or _longest_off(work, lo1, hi2) >= 2880
+            if not ok:
+                v.append(f"{sid}: no weekly rest in weeks {k + 1}-{min(k + 2, weeks)}")
+
+
+def check(instance: Instance, roster: Roster, fairness: int = 0) -> CheckReport:
     rep = CheckReport()
     h = instance.horizon
     v = rep.violations
@@ -100,6 +155,20 @@ def check(instance: Instance, roster: Roster) -> CheckReport:
         for d in instance.days_off.get(s.id, ()):
             if 0 <= d < h and work[d]:
                 v.append(f"{s.id}: works on day {d}, a day off")
+
+        _ontario(instance, s.id, row, v)
+
+    if fairness > 0 and instance.full_time_minutes > 0 and instance.staff:
+        weekend_days = {d for days in instance.weekends for d in days}
+        scaled = []
+        for s in instance.staff:
+            row = roster.assign[s.id]
+            unpopular = sum(
+                1 for d, x in enumerate(row) if x is not None and (instance.shifts[x].unpopular or d in weekend_days)
+            )
+            scaled.append(instance.fairness_coef(s) * unpopular)
+        rep.spread = max(scaled) - min(scaled)
+        rep.fairness = fairness * rep.spread
 
     for r in instance.on_requests:
         if roster.assign[r.staff][r.day] != r.shift:

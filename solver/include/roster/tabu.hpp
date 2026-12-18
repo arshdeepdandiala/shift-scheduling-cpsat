@@ -36,6 +36,7 @@ struct TabuOptions {
     double share_pair = 0.25;
     double share_swap = 0.30;
     double share_repair = 0.30;
+    double share_fair = 0.10;  // business case: share of candidates that move unpopular shifts from top to bottom
     double tenure_min = 0.15;  // theta range as a share of the number of employees, plus tenure_add
     double tenure_max = 0.40;
     int tenure_add = 3;
@@ -52,6 +53,8 @@ struct TabuOptions {
     bool replans = true;
     bool adaptive_penalties = true;
     bool restarts = true;
+    bool fairness_guide = true;  // add Delta::guide to each move's value (business case only)
+    bool fairness_moves = true;  // draw share_fair of the candidates with fair_move() (business case only)
 };
 
 struct HistoryPoint {

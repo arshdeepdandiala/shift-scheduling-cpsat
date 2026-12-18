@@ -1,12 +1,13 @@
 name: Experiments
 
-# The M4 experiments. Runs when solver or benchmark code changes on a branch named bench/... (or by hand), splits the work across parallel jobs,
+# The M4 experiments. Runs when solver or benchmark code changes on a branch named bench/m4-... (or by hand), splits the
+# work across parallel jobs,
 # then writes the result tables and charts into results/ and commits them back to that branch. Every number in
 # results/ therefore comes from a public, logged run.
 
 on:
   push:
-    branches: ["bench/**"]
+    branches: ["bench/m4-**"]
     # Report-only changes rebuild the tables locally from results/m4_runs.csv, so they don't rerun the hour of experiments.
     paths:
       - "solver/**"

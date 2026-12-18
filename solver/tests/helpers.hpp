@@ -40,7 +40,9 @@ inline Roster with_row(const Instance& inst, const std::string& id, const std::s
 }
 
 // A random instance in the benchmark's text format, small enough that every rule is often broken.
-inline Instance random_instance(std::uint64_t seed, int weeks = 2, int staff = 6, int shifts = 3) {
+// With ontario, adds the business-case sections (shift times, the Ontario rules) and a fairness weight.
+inline Instance random_instance(std::uint64_t seed, int weeks = 2, int staff = 6, int shifts = 3,
+                                bool ontario = false) {
     Rng rng(seed);
     const int h = 7 * weeks;
     std::ostringstream s;
@@ -83,7 +85,15 @@ inline Instance random_instance(std::uint64_t seed, int weeks = 2, int staff = 6
     for (int d = 0; d < h; ++d)
         for (int t = 0; t < shifts; ++t)
             s << d << "," << static_cast<char>('A' + t) << "," << rng.between(0, 3) << ",100,1\n";
-    return parse_instance(s.str(), "random" + std::to_string(seed));
+    if (!ontario) return parse_instance(s.str(), "random" + std::to_string(seed));
+    s << "\nSECTION_SHIFT_TIMES\n";
+    for (int t = 0; t < shifts; ++t)
+        s << static_cast<char>('A' + t) << "," << 60 * rng.below(24) << "," << (rng.unit() < 0.4 ? 1 : 0) << "\n";
+    s << "\nSECTION_ONTARIO\nMaxWeeklyMinutes," << 480 * rng.between(2, 5) << "\nWeeklyRest,1\nFullTimeMinutes,"
+      << 480 * 5 * weeks << "\n";
+    auto inst = parse_instance(s.str(), "ontario" + std::to_string(seed));
+    inst.fairness_weight = rng.between(1, 5);
+    return inst;
 }
 
 inline Roster random_roster(const Instance& inst, Rng& rng, double work = 0.5) {

@@ -83,7 +83,8 @@ TEST(Delta, MatchesFullScoreOnMini) {
 TEST(Delta, MatchesFullScoreOnRandomInstances) {
     std::array<int, kNumRules> changed{};
     for (std::uint64_t s = 1; s <= 20 && !HasFailure(); ++s) {
-        const auto c = check_random_moves(test::random_instance(s, 1 + static_cast<int>(s % 4)), s, 500);
+        const auto inst = test::random_instance(s, 1 + static_cast<int>(s % 4), 6, 3, s % 2 == 0);
+        const auto c = check_random_moves(inst, s, 500);
         for (std::size_t r = 0; r < c.size(); ++r) changed[r] += c[r];
     }
     for (int r = 0; r < kNumRules; ++r)

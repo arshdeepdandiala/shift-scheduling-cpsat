@@ -102,24 +102,47 @@ assignment is $x$. The tabu search works on this model directly (section 3.2); C
 
 ### 2.4 Business case additions
 
+**The centre** (`data/make_warehouse.py`, seed 1; every number made up): 4 weeks from a Monday; shifts day 07–15,
+evening 15–23 and night 23–07; 28 full-time staff (16 to 20 shifts) and 12 part-time staff (8 to 10 shifts), 6 of the
+full-time staff never on nights. At most 6 shifts in a row, at least 2 shifts and 2 days off in a row, at most 2 of the
+4 weekends for full-time staff and 3 for part-time staff. Cover follows the week's order profile and comes to 97% of
+what the staff can work. Costs are ten times the benchmark's scale: a missing person 1000 points, an extra person 10,
+a request 10 to 30. The instance file is the benchmark format with two optional sections added:
+`SECTION_SHIFT_TIMES` (start minute and an unpopular flag per shift) and `SECTION_ONTARIO` (`MaxWeeklyMinutes`,
+`WeeklyRest`, `FullTimeMinutes`). The benchmark instances have neither, so nothing changes for them.
+
 **Ontario labour rules** (Employment Standards Act, hours of work; the guide notes industry exemptions, and this is a
 model, not legal advice):
 
-- At most 8 hours a day and 48 hours a week. Shifts are 8 hours, so the daily limit holds by construction and the
-  weekly limit is a sum over each Monday–Sunday week.
+- At most 8 hours a day and 48 hours a week. Shifts are 8 hours, so the daily limit holds by construction. Weekly:
+  for each Monday–Sunday week $w$, $\sum_{d \in w}\sum_t \ell_t x_{idt} \le 2880$ minutes, each shift counted on the
+  day it starts. Measured as the minutes over the limit.
 - 11 consecutive hours off each day. Modelled as at least 11 hours between the end of one shift and the start of the
-  next, which also covers the 8-hours-between-shifts rule. With shifts 07–15, 15–23 and 23–07, this forbids
-  evening→day and night→day or evening on the next day; $R_t$ is generated from shift times, not typed in.
-- 24 consecutive hours off in each work week, **or** 48 consecutive hours off in every two consecutive weeks. The
-  "or" is checked per two-week block.
+  next, which also covers the 8-hours-between-shifts rule. With these shift times it forbids evening→day and
+  night→day or evening on the next day; $R_t$ is generated from shift times, not typed in.
+- 24 consecutive hours off in each work week, **or** 48 consecutive hours off in every two consecutive weeks. Checked
+  per block of two weeks (weeks 1–2, 3–4): the block passes if each of its weeks has a stretch of 24 hours off, or
+  the block has a stretch of 48 hours off. A last week with no partner needs 24 hours. Measured as the number of
+  blocks that fail. Shifts are placed on a minute clock (day $d$ starts at minute $1440d$); a night that starts on
+  Sunday ends in the next week. The test is exact: if a long enough stretch off exists, one starts at the start of
+  the window or at the end of a shift, so only those starts are tried (in the C++ scorer, the Python checker, which
+  computes it a different way, and the CP-SAT model).
 
 In the search, each of these is one more hard-rule family with its own penalty weight (section 3.2), so adding a rule
 is one function and its delta, not a new algorithm.
 
-**Fairness.** Nights and weekend shifts are the unpopular ones. For each employee, count them per contracted hour.
-Fairness is the spread $S$ (largest minus smallest) of that count across employees. The search minimises
-$C + \mu S$, where $C$ is the benchmark-style cost; sweeping $\mu$ from 0 upwards traces the price of fairness curve
-(cost against spread). CP-SAT solves the same weighted objective on the business case as a check on the curve.
+**Fairness.** Nights and any shift on a Saturday or Sunday are the unpopular ones. For employee $i$, $u_i$ is the
+number of days with an unpopular shift, scaled to a full-time contract by
+$c_i = \mathrm{round}(100 \cdot F / M_i)$, where $F$ is the full-time contract in minutes and $M_i$ the employee's most
+minutes. Fairness is the spread $S = \max_i c_i u_i - \min_i c_i u_i$, in 0.01 unpopular shifts. Everyone minimises
+$C + \mu S$, where $C$ is the benchmark-style cost and $\mu$ is set on the command line (`--fairness`); at $\mu = 10$
+one shift of spread costs as much as one missing person. Sweeping $\mu$ traces the price of fairness (cost against
+spread). CP-SAT solves the same objective, with the spread as max and min equalities, as a check on the curve.
+
+The spread only moves when the employee at the top or bottom changes, so most moves that even out unpopular shifts
+score zero on it and the tabu search cannot see them. Two additions handle that, both measured in the M5 results with
+each switched off: a guide term $\mu \sum_i (c_i u_i)^2 / 10^4$ added to each move's value but never to the cost, and
+a share of candidate moves (10%) that swap one day between an employee near the top and one near the bottom.
 
 ## 3. Approach and why
 
@@ -240,7 +263,7 @@ it. Two GitHub Actions workflows do the work in the open:
 | **M2 search core** | C++ instance reader, roster, fast scorer, greedy construction, N1–N3, hill climbing, CLI `roster solve` / `roster evaluate`, XML roster output | Fast score equals full recomputation on random moves; C++ score equals the Python checker on all 50 published rosters; greedy and hill climbing rosters pass the checker on 1–12 or their rule breaks are counted |
 | **M3 tabu search + yardstick** | Tabu search with adaptive penalties and restarts, parameters tuned on 1–6; CP-SAT model in Python | Tabu finds a legal roster on every instance 1–19; CP-SAT proves 607 on instance 1; every roster passes the checker |
 | **M4 experiments** | Benchmark workflow; all 24 instances at 120 s: tabu (5 seeds), hill climbing, greedy, CP-SAT (1 and 4 workers); time curve 30 / 120 / 600 s on three large instances; ablation | Results tables and 2 charts in `results/`, committed by the workflow; main run under 1 hour of wall time across parallel jobs |
-| **M5 business case** | Warehouse generator, Ontario rules as rule families, fairness term, price of fairness sweep, cost of each labour rule (one switched off at a time) | Table and chart: under-staffed shifts and broken requests, greedy vs tabu; cost against spread for each $\mu$ |
+| **M5 business case** | Warehouse generator, Ontario rules as rule families, fairness term, price of fairness sweep, cost of each labour rule (one switched off at a time) | Table and chart: under-staffed shifts and broken requests, greedy vs tabu vs CP-SAT; cost against spread for each $\mu$, committed by the Business case workflow |
 | **M6 ship** | README in the portfolio layout, v1.0.0 release notes, career kit and website card | CI green, release notes |
 
 ## 5. Targets

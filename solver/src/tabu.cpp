@@ -99,7 +99,7 @@ private:
             if (ev_.is_null(m)) continue;
             const Delta d = ev_.delta(m);
             ++res_.evaluations;
-            const std::int64_t value = d.weighted(weights_);
+            const std::int64_t value = d.weighted(weights_) + (opt_.fairness_guide ? d.guide : 0);
             if (value >= best_value) continue;
             if (is_tabu(m)) {
                 const bool new_best = legal_after(ev_, d) && (!have_best_ || ev_.cost() + d.cost < best_cost_);
@@ -124,6 +124,7 @@ private:
         if (j >= i) ++j;
         const int focus = focus_[ux(rng_.below(static_cast<int>(focus_.size())))];
         if (!bad_.empty() && rng_.unit() < opt_.share_repair) return repair_move();
+        if (opt_.fairness_moves && ev_.fairness_on() && rng_.unit() < opt_.share_fair) return fair_move();
         if (u < opt_.share_change) {
             const int d = rng_.unit() < 0.5 ? focus : rng_.below(h);
             return Move::change(i, d, rng_.between(-1, inst_.num_shifts() - 1));
@@ -158,6 +159,31 @@ private:
             return Move::pair(i, d, kOff, other, best_shift_on(other, t));
         }
         return random_pair();
+    }
+
+    // Fairness: a swap on one day between an employee near the top of the scaled unpopular count and one near the
+    // bottom, on a day the first works an unpopular shift and the second does not. A swap on one day keeps every
+    // cover count the same. The top and bottom are drawn from the three highest and three lowest, so ties at the top
+    // (the usual case) are all reached.
+    Move fair_move() {
+        const int n = inst_.num_staff();
+        const int h = inst_.horizon;
+        std::vector<int> order(ux(n));
+        for (int i = 0; i < n; ++i) order[ux(i)] = i;
+        std::sort(order.begin(), order.end(),
+                  [&](int a, int b) { return ev_.scaled_unpopular(a) > ev_.scaled_unpopular(b); });
+        const int pool = std::min(3, n / 2);
+        const int i = order[ux(rng_.below(pool))];
+        const int j = order[ux(n - 1 - rng_.below(pool))];
+        const int d0 = rng_.below(h);
+        for (int k = 0; k < h; ++k) {
+            const int d = (d0 + k) % h;
+            const int mine = ev_.roster().get(i, d);
+            const int theirs = ev_.roster().get(j, d);
+            if (mine != kOff && ev_.unpopular(d, mine) && !(theirs != kOff && ev_.unpopular(d, theirs)))
+                return Move::swap(i, j, d);
+        }
+        return Move::swap(i, j, d0);
     }
 
     // A move on an employee who breaks a rule: a change, a pair or a swap with someone else, on a random day.

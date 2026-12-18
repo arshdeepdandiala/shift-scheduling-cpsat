@@ -17,6 +17,8 @@ constexpr std::array<std::string_view, 7> kSections = {"SECTION_HORIZON",
                                                        "SECTION_SHIFT_ON_REQUESTS",
                                                        "SECTION_SHIFT_OFF_REQUESTS",
                                                        "SECTION_COVER"};
+// Business case only (docs/plan.md section 2.4).
+constexpr std::array<std::string_view, 2> kOptionalSections = {"SECTION_SHIFT_TIMES", "SECTION_ONTARIO"};
 
 std::string_view trim(std::string_view s) {
     const auto first = s.find_first_not_of(" \t\r\n");
@@ -79,6 +81,7 @@ Instance parse_instance(std::string_view text, std::string name) {
         if (line.starts_with("SECTION_")) {
             bool known = false;
             for (auto s : kSections) known = known || s == line;
+            for (auto s : kOptionalSections) known = known || s == line;
             if (!known) throw std::runtime_error("unknown section " + std::string(line));
             current = line;
             sec[current];
@@ -176,6 +179,34 @@ Instance parse_instance(std::string_view text, std::string name) {
         if (t < 0 || d < 0 || d >= h) throw std::runtime_error("cover for unknown shift or day: " + std::string(line));
         inst.cover_[ux(d * nt + t)] = Cover{to_int(f[2], line), to_int(f[3], line), to_int(f[4], line)};
     }
+
+    for (auto line : sec["SECTION_SHIFT_TIMES"]) {
+        auto f = fields(line, 3);
+        const int t = inst.shift_index(f[0]);
+        if (t < 0) throw std::runtime_error("time for unknown shift: " + std::string(line));
+        inst.shifts[ux(t)].start = to_int(f[1], line);
+        inst.shifts[ux(t)].unpopular = to_int(f[2], line) != 0;
+        if (inst.shifts[ux(t)].start < 0 || inst.shifts[ux(t)].start >= 1440)
+            throw std::runtime_error("shift start must be in [0, 1440): " + std::string(line));
+    }
+    for (auto line : sec["SECTION_ONTARIO"]) {
+        auto f = fields(line, 2);
+        const int value = to_int(f[1], line);
+        if (f[0] == "MaxWeeklyMinutes")
+            inst.ontario.max_weekly_minutes = value;
+        else if (f[0] == "WeeklyRest")
+            inst.ontario.weekly_rest = value != 0;
+        else if (f[0] == "FullTimeMinutes")
+            inst.ontario.full_time_minutes = value;
+        else
+            throw std::runtime_error("unknown Ontario rule: " + std::string(line));
+    }
+    if (inst.ontario.weekly_rest)
+        for (const auto& s : inst.shifts)
+            if (s.start < 0) throw std::runtime_error("WeeklyRest needs a start time for shift " + s.id);
+    const int full = inst.ontario.full_time_minutes;
+    for (auto& s : inst.staff)
+        if (full > 0 && s.max_minutes > 0) s.fairness_coef = (200 * full + s.max_minutes) / (2 * s.max_minutes);
 
     inst.weekend_of_.assign(ux(h), -1);
     for (int saturday = 5; saturday < h; saturday += 7) {
