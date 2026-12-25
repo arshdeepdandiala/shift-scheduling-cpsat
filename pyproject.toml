@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "shiftsched"
 version = "1.1.0"
 description = "Staff rostering with labour rules: checker, CP-SAT yardstick and scripts for a C++ tabu search"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "Arshdeep Singh" }]
 requires-python = ">=3.11"
 dependencies = ["ortools==9.15.6755"]
