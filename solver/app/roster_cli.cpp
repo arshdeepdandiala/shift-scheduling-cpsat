@@ -9,7 +9,8 @@
 //                   [--set name=value ...]   tabu parameters: candidates, focus_days, share_change, share_pair,
 //                                            share_swap, share_repair, tenure_min, tenure_max, tenure_add,
 //                                            penalty_period, penalty_step, stall_limit, replan_staff,
-//                                            replan_share, kick_size, chain_depth, chain_period
+//                                            replan_share, kick_size, chain_depth, chain_period,
+//                                            tabu_attribute (value or cell)
 //
 // The --no-... switches turn off one part of the tabu search each, for the ablation study; --fairness-guide turns on
 // the fairness guide, which is off by default (docs/plan.md section 2.4). --fairness sets the weight
@@ -91,6 +92,9 @@ bool set_param(roster::TabuOptions& t, const std::string& kv) {
         t.chain_period = std::stoi(v);
     else if (name == "replan_share")
         t.replan_share = std::stod(v);
+    else if (name == "tabu_attribute" && (v == "value" || v == "cell"))
+        t.tabu_attribute =
+            v == "value" ? roster::TabuOptions::Attribute::kValue : roster::TabuOptions::Attribute::kCell;
     else if (name == "kick_size")
         t.base.kick_size = std::stoi(v);
     else

@@ -33,7 +33,9 @@ public:
           rng_(opt.base.seed),
           ev_(inst, start),
           planner_(inst),
-          tabu_until_(ux(inst.num_staff() * inst.horizon), 0) {
+          by_value_(opt.tabu_attribute == TabuOptions::Attribute::kValue),
+          values_(inst.num_shifts() + 1),
+          tabu_until_(ux(inst.num_staff() * inst.horizon * (by_value_ ? values_ : 1)), 0) {
         const int n = inst.num_staff();
         tenure_lo_ = opt.tenure_add + static_cast<int>(std::lround(opt.tenure_min * n));
         tenure_hi_ = std::max(tenure_lo_, opt.tenure_add + static_cast<int>(std::lround(opt.tenure_max * n)));
@@ -111,8 +113,8 @@ private:
             found = true;
         }
         if (!found) return false;
+        make_tabu(best_move);  // before the move, while the old values are still in the roster
         ev_.apply(best_move);
-        make_tabu(best_move);
         return true;
     }
 
@@ -313,7 +315,7 @@ private:
         const auto until = res_.iterations + rng_.between(tenure_lo_, tenure_hi_);
         for (std::size_t a = 0; a < picked_.size(); ++a)
             for (int d = 0; d < h; ++d)
-                if (ev_.roster().get(picked_[a], d) != saved_[a][ux(d)]) tabu_until_[ux(picked_[a] * h + d)] = until;
+                if (ev_.roster().get(picked_[a], d) != saved_[a][ux(d)]) forbid(picked_[a], d, saved_[a][ux(d)], until);
         ++res_.replans;
     }
 
@@ -404,7 +406,7 @@ private:
         const auto until = res_.iterations + rng_.between(tenure_lo_, tenure_hi_);
         for (std::size_t a = 0; a < picked_.size(); ++a)
             for (int x = 0; x < h; ++x)
-                if (ev_.roster().get(picked_[a], x) != saved_[a][ux(x)]) tabu_until_[ux(picked_[a] * h + x)] = until;
+                if (ev_.roster().get(picked_[a], x) != saved_[a][ux(x)]) forbid(picked_[a], x, saved_[a][ux(x)], until);
         ++res_.chains;
     }
 
@@ -426,33 +428,55 @@ private:
         }
     }
 
+    // Index of the memory for employee i, day d and value v (a shift type or kOff). With the cell attribute the value
+    // is ignored, so there is one entry per cell.
+    std::size_t slot(int i, int d, int v) const {
+        const auto cell = ux(i * inst_.horizon + d);
+        return by_value_ ? cell * ux(values_) + ux(v + 1) : cell;
+    }
+
+    // True if setting cell (i, d) to v is tabu.
+    bool blocked(int i, int d, int v) const { return tabu_until_[slot(i, d, v)] > res_.iterations; }
+
+    // Cell (i, d) loses value old: forbid putting it back (value attribute) or touching the cell (cell attribute).
+    void forbid(int i, int d, int old, std::int64_t until) { tabu_until_[slot(i, d, old)] = until; }
+
     bool is_tabu(const Move& m) const {
-        const auto it = res_.iterations;
-        auto cell = [&](int i, int d) { return tabu_until_[ux(i * inst_.horizon + d)] > it; };
-        if (m.kind == Move::kChange) return cell(m.i, m.day);
-        if (m.kind == Move::kPair) return cell(m.i, m.day) || cell(m.i, m.day2);
-        for (int d = m.day; d < m.day + m.length; ++d)
-            if (ev_.roster().get(m.i, d) != ev_.roster().get(m.j, d) && (cell(m.i, d) || cell(m.j, d))) return true;
+        const Roster& r = ev_.roster();
+        if (m.kind == Move::kChange) return blocked(m.i, m.day, m.shift);
+        if (m.kind == Move::kPair) return blocked(m.i, m.day, m.shift) || blocked(m.i, m.day2, m.shift2);
+        for (int d = m.day; d < m.day + m.length; ++d) {
+            const int a = r.get(m.i, d);
+            const int b = r.get(m.j, d);
+            if (a != b && (blocked(m.i, d, b) || blocked(m.j, d, a))) return true;
+        }
         return false;
     }
 
-    // Called after the move is made, so changed cells are those where the two employees still differ.
+    // Called before the move is made, so the old values are still in the roster. With the cell attribute both cells
+    // of a pair are marked even if one keeps its value, as in v1.0.
     void make_tabu(const Move& m) {
         const auto until = res_.iterations + rng_.between(tenure_lo_, tenure_hi_);
-        auto set = [&](int i, int d) { tabu_until_[ux(i * inst_.horizon + d)] = until; };
+        const Roster& r = ev_.roster();
+        auto mark = [&](int i, int d, int now) {
+            const int old = r.get(i, d);
+            if (!by_value_ || old != now) forbid(i, d, old, until);
+        };
         if (m.kind == Move::kChange) {
-            set(m.i, m.day);
+            mark(m.i, m.day, m.shift);
             return;
         }
         if (m.kind == Move::kPair) {
-            set(m.i, m.day);
-            set(m.i, m.day2);
+            mark(m.i, m.day, m.shift);
+            mark(m.i, m.day2, m.shift2);
             return;
         }
         for (int d = m.day; d < m.day + m.length; ++d) {
-            if (ev_.roster().get(m.i, d) != ev_.roster().get(m.j, d)) {
-                set(m.i, d);
-                set(m.j, d);
+            const int a = r.get(m.i, d);
+            const int b = r.get(m.j, d);
+            if (a != b) {
+                forbid(m.i, d, a, until);
+                forbid(m.j, d, b, until);
             }
         }
     }
@@ -503,7 +527,9 @@ private:
     Replanner planner_;
     std::vector<int> picked_;
     std::vector<std::vector<int>> saved_;
-    std::vector<std::int64_t> tabu_until_;
+    bool by_value_;
+    int values_;                            // shift types plus "off"
+    std::vector<std::int64_t> tabu_until_;  // iteration until which each slot() stays tabu
     int tenure_lo_ = 0;
     int tenure_hi_ = 0;
     std::array<double, kNumRules> start_weight_{};
