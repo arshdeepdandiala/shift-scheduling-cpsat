@@ -27,6 +27,24 @@ TEST(Tabu, ReachesTheMiniOptimumFromAnEmptyRoster) {
     EXPECT_EQ(res.history.back().cost, 8);
 }
 
+TEST(Tabu, TheOldCellMemoryStillWorks) {
+    const auto inst = test::mini();
+    auto opt = quick(3000);
+    opt.tabu_attribute = TabuOptions::Attribute::kCell;
+    const auto res = tabu_search(inst, Roster(inst), opt);
+    EXPECT_TRUE(res.breakdown.legal()) << res.breakdown.summary();
+    EXPECT_EQ(res.breakdown.cost(), 8) << res.roster.grid(inst);
+}
+
+TEST(Tabu, MemoryRuleChangesTheSearch) {
+    const auto inst = test::random_instance(4, 4, 12, 3);
+    auto cell = quick(800, 3);
+    cell.tabu_attribute = TabuOptions::Attribute::kCell;
+    const auto a = tabu_search(inst, greedy(inst), quick(800, 3));
+    const auto b = tabu_search(inst, greedy(inst), cell);
+    EXPECT_NE(a.roster, b.roster);  // same seed and start: only the memory rule differs
+}
+
 TEST(Tabu, IsRepeatableForASeed) {
     const auto inst = test::random_instance(5, 4, 12, 3);
     const auto a = tabu_search(inst, greedy(inst), quick(800, 9));
