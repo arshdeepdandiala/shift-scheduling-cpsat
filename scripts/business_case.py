@@ -175,8 +175,9 @@ def run_job(job: Job, paths: dict[str, Path], binary: str, hint: Path | None = N
         return row
 
 
-def jobs_for(time_limit: float, seeds: int, cpsat_workers: int) -> tuple[list[Job], list[Job]]:
-    """Single-threaded jobs (greedy, tabu) and CP-SAT jobs, which run one at a time."""
+def jobs_for(time_limit: float, seeds: int, cpsat_workers: int, cpsat_seeds: int = 1) -> tuple[list[Job], list[Job]]:
+    """Single-threaded jobs (greedy, tabu) and CP-SAT jobs, which run one at a time. CP-SAT on the full rule set with
+    no fairness term runs `cpsat_seeds` seeds, because its result on this instance swings from run to run."""
     ss = range(1, seeds + 1)
     single = [Job("plain", "warehouse", "greedy", 0, 1, time_limit, "", ())]
     single += [Job("chains", "warehouse", "tabu", 0, s, time_limit, "no chains", ()) for s in ss]
@@ -189,13 +190,14 @@ def jobs_for(time_limit: float, seeds: int, cpsat_workers: int) -> tuple[list[Jo
         for s in ss
     ]
     w = cpsat_workers
-    cp = [Job("fairness", "warehouse", "cpsat", mu, 0, time_limit, "", workers=w) for mu in (0, *CPSAT_WEIGHTS)]
+    cp = [Job("fairness", "warehouse", "cpsat", 0, s, time_limit, "", workers=w) for s in range(cpsat_seeds)]
+    cp += [Job("fairness", "warehouse", "cpsat", mu, 0, time_limit, "", workers=w) for mu in CPSAT_WEIGHTS]
     cp += [Job("rules", v, "cpsat", 0, 0, time_limit, "", workers=w, hint=True) for v in VARIANTS[1:]]
     return single, cp
 
 
 def cmd_run(args: argparse.Namespace) -> int:
-    single, cp = jobs_for(args.time, args.seeds, args.cpsat_workers)
+    single, cp = jobs_for(args.time, args.seeds, args.cpsat_workers, args.cpsat_seeds)
     if args.part == "search":
         cp = []
     elif args.part == "cpsat":
@@ -281,7 +283,7 @@ def plain_table(rows: list[dict]) -> list[str]:
         ("Greedy (one pass)", pick(rows, experiment="plain", method="greedy")),
         ("Tabu search, median of seeds", pick(rows, experiment="fairness", method="tabu", mu=0)),
         ("Tabu search without the chains (N6)", pick(rows, experiment="chains")),
-        ("CP-SAT", pick(rows, experiment="fairness", method="cpsat", mu=0)),
+        ("CP-SAT, median of seeds", pick(rows, experiment="fairness", method="cpsat", mu=0)),
     ]
     for label, runs in entries:
         if not runs:
@@ -465,13 +467,15 @@ def cmd_report(args: argparse.Namespace) -> int:
     limit = rows[0]["time_limit"]
     seeds = len({r["seed"] for r in rows if r["method"] == "tabu"})
     workers = next((r["workers"] for r in rows if r["method"] == "cpsat"), 0)
+    cp_seeds = len(pick(rows, experiment="fairness", method="cpsat", mu=0))
     plural = "" if seeds == 1 else "s"
     lines = [
         "# M5 results: the fulfilment centre",
         "",
         f"{args.source} Every run had {float(limit):g} s. Tabu search ran {seeds} seed{plural} per setting on one "
         "thread each; "
-        f"CP-SAT ran once per setting with {workers} workers. "
+        f"CP-SAT ran with {workers} workers: {cp_seeds} seed{'' if cp_seeds == 1 else 's'} on the full rule set "
+        "with no fairness term, once per other setting. "
         "Every roster was scored by the Python checker.",
         "",
         "## Rostering the centre, no fairness term",
@@ -512,6 +516,7 @@ def main() -> int:
     r.add_argument("--time", type=float, default=120.0)
     r.add_argument("--seeds", type=int, default=5)
     r.add_argument("--cpsat-workers", type=int, default=4)
+    r.add_argument("--cpsat-seeds", type=int, default=5, help="CP-SAT seeds on the full rule set, no fairness term")
     r.add_argument("--part", choices=("all", "search", "cpsat"), default="all", help="greedy and tabu, CP-SAT, or both")
     r.add_argument("--parallel", type=int, help="single-threaded jobs at once (default: one per core)")
     r.add_argument("--roster", default=str(ROOT / "build" / "release" / "roster"))

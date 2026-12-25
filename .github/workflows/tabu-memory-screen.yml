@@ -1,0 +1,83 @@
+# Screens the tabu memory rule on instances 1-15 (120 s, 3 seeds): the v1.0 cell rule, no memory, and the value rule
+# with the v1.0 tenure and a short tenure. Results: results/screen/screen_runs.csv. Run by hand.
+name: Screen tabu memory
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ matrix.variant }} ${{ matrix.instances }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [cell, none, value, value-short]
+        instances: ["1-5", "6-10", "11-15"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - uses: actions/cache@v4
+        id: cache
+        with:
+          path: data/curtois
+          key: curtois-${{ hashFiles('data/get_curtois.py') }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: python data/get_curtois.py
+      - run: cmake --preset release && cmake --build --preset release
+      - name: Run
+        run: |
+          mkdir -p runs
+          cd scripts && python - <<'PY'
+          from pathlib import Path
+          from benchlib import ROOT, Job, instance_range, run_all, write_csv
+          variant = "${{ matrix.variant }}"
+          extra = {
+              "cell": ("--set", "tabu_attribute=cell", "--set", "tenure_min=0.15", "--set", "tenure_max=0.40",
+                       "--set", "tenure_add=3"),
+              "none": ("--set", "tenure_min=0", "--set", "tenure_max=0", "--set", "tenure_add=0"),
+              "value": ("--set", "tabu_attribute=value", "--set", "tenure_min=0.15", "--set", "tenure_max=0.40",
+                        "--set", "tenure_add=3"),
+              "value-short": ("--set", "tabu_attribute=value", "--set", "tenure_min=0.05", "--set", "tenure_max=0.15",
+                              "--set", "tenure_add=2"),
+          }[variant]
+          jobs = [Job(n, "tabu", 120.0, seed=s, config=variant, args=extra)
+                  for n in instance_range("${{ matrix.instances }}") for s in (1, 2, 3)]
+          rows = run_all(jobs, str(ROOT / "build" / "release" / "roster"))
+          write_csv(rows, Path("../runs/${{ matrix.variant }}_${{ matrix.instances }}.csv"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screen-${{ strategy.job-index }}
+          path: runs/*.csv
+
+  collect:
+    needs: run
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screen-*
+          path: runs
+          merge-multiple: true
+      - run: |
+          mkdir -p results/screen
+          head -1 "$(ls runs/*.csv | head -1)" > results/screen/screen_runs.csv
+          for f in runs/*.csv; do tail -n +2 "$f" >> results/screen/screen_runs.csv; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/screen
+          git commit -m "Tabu memory screen, run ${{ github.run_id }}"
+          git push origin HEAD:${{ github.ref_name }}

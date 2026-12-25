@@ -7,8 +7,11 @@
 //   - N3 block swap of two employees over 2 to 7 days starting on a focus day,
 //   - N4 pair: one employee's shift moved to another day within a week, to fill a short shift or empty a full one,
 //   - repair moves (N1, N4 or N2) on employees who break a rule, while the roster is not legal.
-// A move is tabu if it changes an (employee, day) cell changed in the last theta iterations, theta drawn at random
-// from a range that grows with the number of employees. A tabu move is allowed if it gives a new best legal roster.
+// Tabu memory, theta iterations drawn at random from a range that grows with the number of employees. With the default
+// value attribute, a move is tabu if it puts back a value that an (employee, day) cell held before a recent change:
+// the move is not undone, but the cell can still take any other value. With the cell attribute (the original rule),
+// a move is tabu if it touches any recently changed cell at all. A tabu move is allowed if it gives a new best legal
+// roster.
 // Every K iterations each rule's penalty weight is multiplied by (1 + delta) if the rule is broken and divided by it
 // if not (strategic oscillation). After L iterations without a new best, the search restarts from the best roster with
 // a kick of random block swaps.
@@ -40,9 +43,16 @@ struct TabuOptions {
     double share_swap = 0.30;
     double share_repair = 0.30;
     double share_fair = 0.10;  // business case: share of candidates that move unpopular shifts from top to bottom
-    double tenure_min = 0.15;  // theta range as a share of the number of employees, plus tenure_add
-    double tenure_max = 0.40;
-    int tenure_add = 3;
+    // theta range as a share of the number of employees, plus tenure_add. v1.0 used 0.15, 0.40 and 3 with the cell
+    // rule; the short tenure with the value rule won the screen on instances 1-15 (results/screen/).
+    double tenure_min = 0.05;
+    double tenure_max = 0.15;
+    int tenure_add = 2;
+    // What the memory forbids: kValue forbids putting a recently replaced value back in its cell, kCell forbids
+    // touching a recently changed cell. kCell blocks the aimed cover moves, which all work on the few cells of a short
+    // shift's day; the ablation of v1.0 found the search better with no memory at all than with kCell.
+    enum class Attribute { kValue, kCell };
+    Attribute tabu_attribute = Attribute::kValue;
     int penalty_period = 50;      // K
     double penalty_step = 0.15;   // delta
     double penalty_floor = 0.01;  // a weight stays within [floor, ceiling] times its starting value
