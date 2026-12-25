@@ -1,10 +1,8 @@
-# TEMPORARY: screens the tabu memory attribute on instances 1-15 before the full rerun. Removed before merge.
+# Screens the tabu memory rule on instances 1-15 (120 s, 3 seeds): the v1.0 cell rule, no memory, and the value rule
+# with the v1.0 tenure and a short tenure. Results: results/screen/screen_runs.csv. Run by hand.
 name: Screen tabu memory
 
 on:
-  push:
-    branches: ["claude/project-thread-i9pb9y"]
-    paths: [".github/workflows/screen-tabu.yml"]
   workflow_dispatch:
 
 permissions:
@@ -43,9 +41,11 @@ jobs:
           from benchlib import ROOT, Job, instance_range, run_all, write_csv
           variant = "${{ matrix.variant }}"
           extra = {
-              "cell": ("--set", "tabu_attribute=cell"),
+              "cell": ("--set", "tabu_attribute=cell", "--set", "tenure_min=0.15", "--set", "tenure_max=0.40",
+                       "--set", "tenure_add=3"),
               "none": ("--set", "tenure_min=0", "--set", "tenure_max=0", "--set", "tenure_add=0"),
-              "value": ("--set", "tabu_attribute=value"),
+              "value": ("--set", "tabu_attribute=value", "--set", "tenure_min=0.15", "--set", "tenure_max=0.40",
+                        "--set", "tenure_add=3"),
               "value-short": ("--set", "tabu_attribute=value", "--set", "tenure_min=0.05", "--set", "tenure_max=0.15",
                               "--set", "tenure_add=2"),
           }[variant]

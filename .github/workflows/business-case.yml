@@ -77,10 +77,12 @@ jobs:
             --source "From the Business case workflow, run ${{ github.run_id }} on commit ${GITHUB_SHA::7} (GitHub Actions, ubuntu-24.04, 4 cores)."
           cat ../results/m5.md
       - name: Commit results/ to this branch
-        if: startsWith(github.ref, 'refs/heads/bench/')
+        # bench/ branches on push, or any branch but main when run by hand.
+        if: startsWith(github.ref, 'refs/heads/bench/') || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main')
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add results/m5.md results/m5_runs.csv results/fairness.svg
           git diff --cached --quiet || git commit -m "Add M5 results from Business case run ${{ github.run_id }}"
+          git pull --rebase origin ${{ github.ref_name }}  # another workflow may have pushed results meanwhile
           git push origin HEAD:${{ github.ref_name }}

@@ -43,9 +43,11 @@ struct TabuOptions {
     double share_swap = 0.30;
     double share_repair = 0.30;
     double share_fair = 0.10;  // business case: share of candidates that move unpopular shifts from top to bottom
-    double tenure_min = 0.15;  // theta range as a share of the number of employees, plus tenure_add
-    double tenure_max = 0.40;
-    int tenure_add = 3;
+    // theta range as a share of the number of employees, plus tenure_add. v1.0 used 0.15, 0.40 and 3 with the cell
+    // rule; the short tenure with the value rule won the screen on instances 1-15 (results/screen/).
+    double tenure_min = 0.05;
+    double tenure_max = 0.15;
+    int tenure_add = 2;
     // What the memory forbids: kValue forbids putting a recently replaced value back in its cell, kCell forbids
     // touching a recently changed cell. kCell blocks the aimed cover moves, which all work on the few cells of a short
     // shift's day; the ablation of v1.0 found the search better with no memory at all than with kCell.
