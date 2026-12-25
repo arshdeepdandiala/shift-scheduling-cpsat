@@ -236,6 +236,8 @@ cpsat4,Instance21,cpsat,default,0,120.0,4,,0,,,,unknown,123.862,
 cpsat4,Instance22,cpsat,default,0,120.0,4,,0,,,,unknown,125.000,
 cpsat4,Instance23,cpsat,default,0,120.0,4,,0,,,,unknown,141.847,
 cpsat4,Instance24,cpsat,default,0,120.0,4,,0,,,,unknown,226.596,
+curve,Instance20,cpsat,default,0,30.0,4,,0,,,,unknown,30.815,
+curve,Instance20,cpsat,default,0,600.0,4,13769,1,0,188.72,148,feasible,600.913,1
 curve,Instance20,tabu,default,1,30.0,1,8226,1,0,72.49,,done,30.074,1
 curve,Instance20,tabu,default,2,30.0,1,9110,0,1,,,done,30.014,1
 curve,Instance20,tabu,default,3,30.0,1,8159,1,0,71.08,,done,30.011,1
@@ -246,6 +248,8 @@ curve,Instance20,tabu,default,2,600.0,1,5766,1,0,20.91,,done,600.012,1
 curve,Instance20,tabu,default,3,600.0,1,5671,1,0,18.91,,done,600.011,1
 curve,Instance20,tabu,default,4,600.0,1,5448,1,0,14.24,,done,600.010,1
 curve,Instance20,tabu,default,5,600.0,1,5506,1,0,15.45,,done,600.009,1
+curve,Instance22,cpsat,default,0,30.0,4,,0,,,,unknown,33.306,
+curve,Instance22,cpsat,default,0,600.0,4,,0,,,,unknown,603.429,
 curve,Instance22,tabu,default,1,30.0,1,68970,0,64,,,done,30.035,1
 curve,Instance22,tabu,default,2,30.0,1,64169,0,66,,,done,30.035,1
 curve,Instance22,tabu,default,3,30.0,1,66345,0,67,,,done,30.038,1
@@ -256,6 +260,7 @@ curve,Instance22,tabu,default,2,600.0,1,47168,0,58,,,done,600.042,1
 curve,Instance22,tabu,default,3,600.0,1,46653,0,49,,,done,600.038,1
 curve,Instance22,tabu,default,4,600.0,1,47398,0,46,,,done,600.041,1
 curve,Instance22,tabu,default,5,600.0,1,46016,0,43,,,done,600.027,1
+curve,Instance24,cpsat,default,0,30.0,4,,0,,,,unknown,133.735,
 curve,Instance24,tabu,default,1,30.0,1,177911,0,339,,,done,30.148,1
 curve,Instance24,tabu,default,2,30.0,1,182249,0,374,,,done,30.140,1
 curve,Instance24,tabu,default,3,30.0,1,184708,0,427,,,done,30.161,1

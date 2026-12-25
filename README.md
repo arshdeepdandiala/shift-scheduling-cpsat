@@ -10,11 +10,13 @@ requests, with a tabu search written from scratch in C++20. The project measures
 proven optima of a public rostering benchmark, how it compares with Google OR-Tools CP-SAT on the same cores and time,
 and what Ontario's labour rules and a fair share of nights and weekends cost a 40-person fulfilment centre.
 
-> **Result (v1.0):** in 120 seconds per instance the search finds a legal roster on **23 of the 24** Curtois and Qu
-> benchmark instances, where CP-SAT on the same 4 cores finds one on 19. Against CP-SAT it is better on **17**
-> instances, tied on 3 and worse on 4. On a synthetic 40-person fulfilment centre under Ontario rules it leaves a
-> median of **1 of 660** required shifts unfilled, where the supervisor's greedy rule leaves 40 and breaks 19 rules.
-> Its median gap to the optimum on the 12 smaller instances is 8.9%, short of the 5% target.
+> **Result (v1.1):** in 120 seconds per instance the search finds a legal roster on **23 of the 24** Curtois and Qu
+> benchmark instances, where CP-SAT on the same 4 cores finds one on 19. Against CP-SAT it is better on **18**
+> instances, tied on 4 and worse on 2. On a synthetic 40-person fulfilment centre under Ontario rules it leaves a
+> median of **1 of 660** required shifts unfilled, where the supervisor's greedy rule leaves 40 and breaks 19 rules:
+> about **$10,300 less overtime per four-week roster** (section 4.2). On the 12 smaller instances the typical
+> instance is within 1.8% of the optimum, but the mean gap is 7.7%, short of the 5% target, because instance 8 sits
+> at 52%.
 
 ## 1. Business problem
 
@@ -155,14 +157,16 @@ not the instance. CP-SAT stays in the repo as the yardstick.
 
 - **Tabu search.** Each iteration scores a candidate list (moves on days where cover is short, moves aimed at short
   shifts, random changes, and repair moves on employees who break a rule) and takes the best move that is not tabu.
-  Recently changed (employee, day) cells are tabu for a random number of iterations, unless the move gives a new best.
+  When a move changes an (employee, day) cell, putting the old value back is tabu for a short random number of
+  iterations, unless the move gives a new best. v1.0 made the whole cell tabu instead, which blocked the aimed cover
+  moves (they all work on the few cells of a short shift's day); section 5 shows the screen that replaced it.
 - **Adaptive penalties.** Every 50 iterations each $\lambda_r$ goes up if its rule is broken and down if it
   holds, so the search can pass through rosters that break a rule to reach better legal ones.
 - **Restarts.** After a stretch with no new best, restart from the best legal roster with a random kick.
 - **Tuning.** Parameters were tuned on instances 1 to 6 only and then frozen for all 24.
 - **CP-SAT yardstick.** The same model in OR-Tools CP-SAT 9.15, run two ways so the race is fair: 4 workers against
   the best of 4 tabu seeds side by side, and 1 worker against 1 tabu seed.
-- **Quality.** 31 GoogleTest tests under AddressSanitizer and UndefinedBehaviorSanitizer with GCC and Clang, 39
+- **Quality.** 39 GoogleTest tests under AddressSanitizer and UndefinedBehaviorSanitizer with GCC and Clang, 39
   pytest tests, clang-format, ruff, a Google Benchmark of move scoring, and a CI job that checks the C++ scorer
   against the Python checker on all published rosters.
 
@@ -173,44 +177,58 @@ not the instance. CP-SAT stays in the repo as the yardstick.
 Tabu search ran 5 seeds per instance. The gap is to the proven optimum; a run counts only if its roster is legal. Full
 per-instance tables are in [`results/m4.md`](results/m4.md).
 
-| Instances | Size | Tabu: legal runs | Tabu: median gap | Hill climbing: legal runs | CP-SAT 4 workers: legal | CP-SAT: mean gap |
-|---|---|---|---:|---|---|---:|
-| 1-12 | 8-60 staff, 2-4 weeks | 60/60 | 8.9% | 55/60 | 12/12 | 11.4% |
-| 13-19 | 20-120 staff, 4-12 weeks | 35/35 | 52.4% | 2/35 | 7/7 | 117.3% |
-| 20-24 | 50-150 staff, 26-52 weeks | 16/25 | 108.3% | 0/25 | 0/5 | none legal |
+Each instance's gap is its median run's; the table gives the mean and the median of those across the group.
+
+| Instances | Size | Tabu: legal runs | Tabu: mean gap | Tabu: median gap | Hill climbing: legal runs | CP-SAT 4 workers: legal | CP-SAT: mean gap |
+|---|---|---|---:|---:|---|---|---:|
+| 1-12 | 8-60 staff, 2-4 weeks | 60/60 | 7.7% | 1.8% | 52/60 | 12/12 | 15.7% |
+| 13-19 | 20-120 staff, 4-12 weeks | 35/35 | 48.0% | 17.2% | 2/35 | 7/7 | 117.0% |
+| 20-24 | 50-150 staff, 26-52 weeks | 20/25 | 129.8% | 119.9% | 0/25 | 0/5 | none legal |
+
+The 20-24 mean rose from v1.0's 108.3% only because instance 24 now has a legal median run (252.9%); on 20, 21 and
+23, which had one in both versions, every median gap fell (30.0% to 26.4%, 45.2% to 33.3%, 249.6% to 206.4%).
 
 The greedy rule broke at least one rule on all 24 instances.
 
-- **Against CP-SAT on 4 cores** (best of 4 tabu seeds): tabu better on 17, tied on 3, worse on 4. CP-SAT wins on
-  instances 2, 3, 8 and 9, where it is close to the optimum.
-- **Against CP-SAT on 1 core** (one seed each): tabu better on 20, tied on 3, worse on 1.
-- **Against hill climbing:** the median tabu run is better on 10 of the 11 instances where hill climbing finds a legal
+- **Against CP-SAT on 4 cores** (best of 4 tabu seeds): tabu better on 18, tied on 4, worse on 2.
+- **Against CP-SAT on 1 core** (one seed each): tabu better on 22, tied on 2, worse on 0.
+- **Against hill climbing:** the median tabu run is better on 9 of the 10 instances where hill climbing finds a legal
   roster.
+- **Against v1.0** (the cell-based tabu memory): of the 22 instances with a legal median run in both, the median run
+  improved on 15, tied on 1 and got worse on 6. The large losses are instance 5 (1.4% to 8.7%) and instance 14
+  (12.5% to 16.0%); the big wins are instance 8 (68.6% to 52.3%), 13 (227.5% to 188.8%) and 21 (45.2% to 33.3%).
 
 ### 4.2 The business case: a 40-person fulfilment centre
 
 120 seconds per run, tabu search the median of 5 seeds, no fairness term. Full tables are in
 [`results/m5.md`](results/m5.md).
 
-| Method | Legal | Required shifts unfilled (of 660) | Requests broken | Unpopular-shift spread |
-|---|---|---:|---:|---:|
-| Greedy (supervisor's rule) | no, 19 rule breaks | 40 | 28 | 10 |
-| **Tabu search** | yes, 5/5 | **1** | 22 | 15 |
-| Tabu search without ejection chains | yes, 5/5 | 2 | 17 | 13 |
-| CP-SAT, 4 workers | yes | 5 | 8 | 16 |
+| Method | Legal | Required shifts unfilled (of 660) | Requests broken | Unpopular-shift spread | Overtime to fill the gaps |
+|---|---|---:|---:|---:|---:|
+| Greedy (supervisor's rule) | no, 19 rule breaks | 40 | 28 | 10 | $10,560 |
+| **Tabu search** | yes, 5/5 | **1** | 16 | 15 | **$264** |
+| Tabu search without ejection chains | yes, 5/5 | 1 | 17 | 15 | $264 |
+| CP-SAT, 4 workers, median of 5 seeds | yes, 5/5 | 5 | 12 | 16 | $1,320 |
+
+**In dollars.** Each unfilled 8-hour shift has to be covered by someone on overtime. At an assumed $22 an hour and
+time and a half, that is $264 a shift. Against the supervisor's rule the search saves about **$10,300 of overtime per
+four-week roster, about $134,000 a year** over 13 rosters, and its roster keeps every labour rule, where the
+spreadsheet roster breaks 19 and could not be posted as it stands. The wage is an assumption, not data; the saving
+scales with it.
 
 - The ejection chain was added after the first runs showed every employee near an open shift sitting at a limit
-  (minutes, two weekends, rest). It cuts the median from 2 unfilled shifts to 1.
-- CP-SAT is erratic on this instance. In this run it left 5 shifts unfilled; in the previous one it found a roster
-  with none unfilled (cost 150, against a lower bound of 110). Without the fairness term the tabu search leaves 1 or 2
-  in every run, and one of its 50 runs on the centre found a roster with none unfilled.
+  (minutes, two weekends, rest). In v1.0 it cut the median from 2 unfilled shifts to 1. With the v1.1 tabu memory
+  the search without chains also reaches 1, so the chain now only trims the cost (median 1,260 against 1,320 points).
+- CP-SAT is erratic on this instance: its five seeds left 3, 6, 3, 5 and 8 shifts unfilled, against a lower bound of
+  110 points (no shift unfilled). The tabu search left 0 to 2 in every run without the fairness term, and its best
+  roster has none unfilled (cost 370).
 
 ## 5. Sensitivity and scenario analysis
 
 **Time.** On the large instances the tabu search keeps improving with time and CP-SAT does not catch up. On instance
-20 the median gap goes from 94.9% at 30 s to 30.0% at 120 s and 22.6% at 600 s; CP-SAT has no legal roster until
-600 s, where it reaches 188.7%. On instance 24 (150 staff, a year) CP-SAT ran out of memory at 600 s even with a 4 GB
-cap.
+20 the median gap goes from 72.5% at 30 s to 26.4% at 120 s and 18.9% at 600 s; CP-SAT has no legal roster until
+600 s, where it reaches 188.7%. On instance 24 (150 staff, a year) the search goes from 252.9% at 120 s to 193.2% at
+600 s, while CP-SAT ran out of memory at 600 s even with a 4 GB cap.
 
 ![Gap to the optimum against time on instances 20, 22 and 24](results/time_curve.svg)
 
@@ -218,16 +236,36 @@ cap.
 
 | Search | Mean gap | Change |
 |---|---:|---:|
-| Full search | 43.5% | |
-| No cover moves (N4) | 94.5% | +51.0 points |
-| Fixed penalties | 51.7% | +8.2 points |
-| No re-planning (N5) | 46.5% | +3.0 points |
-| No block swaps (N3) | 40.7% | -2.8 points |
-| No restarts | 39.3% | -4.1 points |
-| No tabu memory | 31.6% | -11.8 points |
+| Full search | 37.7% | |
+| No cover moves (N4) | 69.7% | +32.1 points |
+| Fixed penalties | 46.9% | +9.2 points |
+| No re-planning (N5) | 38.6% | +0.9 points |
+| No block swaps (N3) | 35.3% | -2.4 points |
+| No tabu memory | 32.2% | -5.4 points |
+| No restarts | 31.2% | -6.5 points |
 
-The aimed cover moves and the adaptive penalties earn the result. The tabu memory and the restarts do not: on these
-instances the search does better without them, and that is reported rather than tuned away (section 6).
+The aimed cover moves and the adaptive penalties earn the result. The tabu memory and the restarts still do not: the
+search does better without them on these instances, and that is reported rather than tuned away.
+
+**The tabu memory.** In v1.0 the same ablation put the search 11.8 points better with no memory at all. The memory
+then made a whole (employee, day) cell tabu after any change, and the aimed cover moves all work on the few cells of a
+short shift's day, so the memory blocked the moves that matter most. v1.1 forbids only putting the old value back.
+A screen on instances 1 to 15 (3 seeds, 120 s, [`results/screen/`](results/screen/screen_runs.csv)) compared four
+memories; each figure is the instance's median run:
+
+| Instance | v1.0 cell rule | No memory | Value rule, v1.0 tenure | **Value rule, short tenure** |
+|---|---:|---:|---:|---:|
+| 5 | 1.4% | 8.3% | 0.9% | 1.6% |
+| 8 | 68.9% | 39.2% | 55.3% | 52.9% |
+| 9 | 17.3% | 9.8% | 14.6% | 12.5% |
+| 12 | 8.8% | 8.2% | 6.3% | 5.9% |
+| 13 | 227.9% | 162.9% | 198.1% | 188.8% |
+| 15 | 51.3% | 45.3% | 56.7% | 48.6% |
+| Better than the cell rule on | | 11 of 15 | 7 of 15 | 11 of 15 |
+
+The short-tenure value rule is the new default (tenure 2 + 5% to 15% of the staff, in iterations). No memory still
+wins on the hardest instances (8, 9, 13 and 15) but loses badly on instance 5, so the memory stays, smaller. The
+default was picked on instances 1 to 15, so only 16 to 24 are untouched by that choice.
 
 ![Ablation: change in mean gap when one part is switched off](results/ablation.svg)
 
@@ -235,39 +273,43 @@ instances the search does better without them, and that is reported rather than 
 
 | Weight $\mu$ | Unpopular-shift spread | Required shifts unfilled | Requests broken |
 |---:|---:|---:|---:|
-| 0 | 15 | 1 | 22 |
-| 1 | 13 | 1 | 15 |
+| 0 | 15 | 1 | 16 |
+| 1 | 11 | 1 | 14 |
 | 5 | 8 | 2 | 17 |
-| 10 | 8 | 3 | 16 |
+| 10 | 8 | 2 | 18 |
 
-A small weight is free: at $\mu = 1$ the spread drops by two shifts with no extra unfilled shift. Halving the spread
-(15 to 8 shifts) costs about one unfilled shift, and pushing harder buys nothing more.
+A small weight is free: at $\mu = 1$ the spread drops by four shifts with no extra unfilled shift and fewer broken
+requests. Halving the spread (15 to 8 shifts) costs one unfilled shift ($264 of overtime a roster), and pushing harder
+buys nothing more.
 
 ![Cost against unpopular-shift spread for each fairness weight](results/fairness.svg)
 
 **What each Ontario rule costs.** Taking one rule out at a time. Neither cheapest roster is proven, so each price is
 a range between the best rosters found and CP-SAT's lower bounds:
 
-- **11 hours off between shifts** is the one that bites. Without it CP-SAT proves the optimum (cost 100) and every
-  tabu run fills every shift. Taking both full runs together, the rule costs 10 to 50 points: well under one
-  unfilled shift.
-- **48 hours a week** and **weekly rest** cost nothing measurable: the search does no better without them.
+- **11 hours off between shifts** is the one that bites. Without it every tabu run fills every shift, and three of
+  them reach CP-SAT's lower bound of 100, so that roster is optimal. The rule costs 10 to 270 points: under one
+  unfilled shift, and the only rule whose price is proven above zero.
+- **48 hours a week** and **weekly rest** cost 0 to 260 points: their lower bounds are no better than with every rule
+  in, and the search still leaves a shift unfilled in some runs without them.
 
 ## 6. Limitations and next steps
 
-- The median gap on instances 1 to 12 is 8.9%, against a 5% target. Instance 8 (68.6%) and instance 9 (15.9%) carry
-  most of it.
-- The tabu search never finds a legal roster on instance 22, and its gaps on instances 13, 23 and 24 are above 200%.
-- The ablation shows the tabu memory and restarts hurt at 120 s on instances 7 to 15. The search works more as an
-  aimed local search with adaptive penalties than as a classic tabu search. A retune of the tabu tenure, or dropping
-  it, is the obvious next experiment.
-- CP-SAT ran once per setting, and its results on the fulfilment centre swing from run to run. A fair verdict needs
-  several CP-SAT seeds.
+- The mean gap on instances 1 to 12 is 7.7%, against a 5% target (v1.0's README called its 8.9% a median; it was the
+  mean). Instance 8 (52.3%) and instance 9 (12.8%) carry most of it; the median instance is at 1.8%.
+- The tabu search never finds a legal roster on instance 22, and its gaps on instances 23 and 24 are above 190%.
+- The tabu memory and the restarts still hurt at 120 s on instances 7 to 15 (5.4 and 6.5 points). The value rule
+  halved the memory's cost but did not make it pay; the search works more as an aimed local search with adaptive
+  penalties than as a classic tabu search. Dropping the memory on large instances only, or longer stall limits, are
+  the next experiments.
+- CP-SAT now runs 5 seeds on the fulfilment centre without the fairness term, but once per setting elsewhere and once
+  per benchmark instance.
 - The fulfilment centre is synthetic and the Ontario rules are a model, not legal advice. The labour-rule prices are
   wide ranges because neither side of each comparison is proven.
 - The repo name still says CP-SAT, the yardstick, rather than the method.
-- Next steps: retune or remove the tabu tenure, add CP-SAT seeds, and test the search on the INRC-II competition
-  instances.
+- The overtime figure rests on an assumed wage and treats every unfilled shift as covered by overtime.
+- Next steps: decide the tabu memory by instance size, add CP-SAT seeds on the benchmark, and test the search on the
+  INRC-II competition instances.
 
 ## 7. How to run
 
@@ -297,7 +339,8 @@ python scripts/business_case.py report --runs m5_runs.csv --out m5.md
 `roster solve` methods: `greedy`, `hill` and `tabu` (the default), with `--time`, `--seed`, `--fairness MU`,
 `--chains`, and switches such as `--no-blocks` or `--no-restarts` for the ablation. The published results come from
 the GitHub Actions workflows in `.github/workflows/` (`experiments.yml` for the benchmark, `business-case.yml` for the
-fulfilment centre), which commit their tables back to the branch they run on. GoogleTest and Google Benchmark are
+fulfilment centre), which commit their tables back to the branch they run on (a `bench/` branch on push, or any
+branch but main when run by hand). `tabu-memory-screen.yml` reruns the memory screen. GoogleTest and Google Benchmark are
 fetched by CMake.
 
 ## Related projects

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(shift_scheduling VERSION 0.2.0 LANGUAGES CXX)
+project(shift_scheduling VERSION 1.1.0 LANGUAGES CXX)
 
 # The C++20 search lives in solver/. The Python package (src/shiftsched) is built separately with pip.
 
